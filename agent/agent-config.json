@@ -1,0 +1,16 @@
+{
+  "serverUrl": "http://localhost:3000",
+  "apiKey": "YOUR_API_KEY_HERE",
+  "agentName": "certcop-agent",
+  "scanInterval": 60,
+  "discoveryPaths": [
+    "localhost",
+    "example.com",
+    "192.168.1.0/24"
+  ],
+  "scanPorts": [443, 8443, 4443],
+  "logLevel": "info",
+  "autoUpdate": true,
+  "updateChannel": "stable",
+  "proxyUrl": ""
+}

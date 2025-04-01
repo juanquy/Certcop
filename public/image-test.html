@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Image Test</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .image-container {
+            margin: 20px 0;
+            border: 1px solid #ccc;
+            padding: 10px;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            cursor: pointer;
+            margin: 10px 0;
+        }
+        img {
+            max-width: 100%;
+            height: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>CertCop Image Test</h1>
+    <p>This page helps test if images are loading properly from the uploads directory.</p>
+    
+    <div class="image-container">
+        <h2>Test Upload Images</h2>
+        <p>Enter image path in the uploads directory:</p>
+        <input type="text" id="image-path" placeholder="/uploads/your-image.jpg" style="width: 300px;">
+        <button onclick="loadImage()">Load Image</button>
+        
+        <div id="image-display"></div>
+    </div>
+    
+    <div class="image-container">
+        <h2>Current Website Images</h2>
+        <button onclick="loadSiteImages()">Load Current Site Images</button>
+        
+        <div id="site-images">
+            <div id="logo-container"></div>
+            <div id="hero-container"></div>
+        </div>
+    </div>
+    
+    <script>
+        // Function to load an image with cache-busting
+        function loadImage() {
+            const path = document.getElementById('image-path').value;
+            if (!path) {
+                alert('Please enter an image path');
+                return;
+            }
+            
+            const timestamp = Date.now();
+            const imgHtml = `
+                <div style="margin-top: 20px;">
+                    <p><strong>Image URL:</strong> ${path}?t=${timestamp}</p>
+                    <img src="${path}?t=${timestamp}" alt="Test image" style="max-width: 400px; max-height: 300px; display: block;">
+                </div>
+            `;
+            
+            document.getElementById('image-display').innerHTML = imgHtml;
+        }
+        
+        // Function to load current site images from the API
+        async function loadSiteImages() {
+            try {
+                const timestamp = Date.now();
+                const response = await fetch(`/api/settings/website/public?t=${timestamp}`);
+                
+                if (!response.ok) {
+                    throw new Error('Failed to fetch settings');
+                }
+                
+                const data = await response.json();
+                
+                if (data.landingPage && data.landingPage.appearance) {
+                    const appearance = data.landingPage.appearance;
+                    
+                    // Display logo
+                    if (appearance.logoUrl) {
+                        const logoHtml = `
+                            <h3>Logo</h3>
+                            <p><strong>URL:</strong> ${appearance.logoUrl}</p>
+                            <img src="${appearance.logoUrl}?t=${timestamp}" alt="Logo" style="max-width: 200px; max-height: 100px; display: block;">
+                        `;
+                        document.getElementById('logo-container').innerHTML = logoHtml;
+                    } else {
+                        document.getElementById('logo-container').innerHTML = "<h3>Logo</h3><p>No logo set</p>";
+                    }
+                    
+                    // Display hero image
+                    if (appearance.heroImageUrl) {
+                        const heroHtml = `
+                            <h3>Hero Image</h3>
+                            <p><strong>URL:</strong> ${appearance.heroImageUrl}</p>
+                            <img src="${appearance.heroImageUrl}?t=${timestamp}" alt="Hero Image" style="max-width: 400px; max-height: 300px; display: block;">
+                        `;
+                        document.getElementById('hero-container').innerHTML = heroHtml;
+                    } else {
+                        document.getElementById('hero-container').innerHTML = "<h3>Hero Image</h3><p>No hero image set</p>";
+                    }
+                } else {
+                    document.getElementById('site-images').innerHTML = "<p>No appearance settings found</p>";
+                }
+            } catch (error) {
+                console.error('Error loading settings:', error);
+                document.getElementById('site-images').innerHTML = `<p>Error: ${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>

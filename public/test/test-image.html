@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Test Page</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+        .image-container {
+            margin-bottom: 30px;
+            border: 1px solid #ccc;
+            padding: 15px;
+        }
+        h1, h2 {
+            color: #2563eb;
+        }
+        img {
+            max-width: 100%;
+            border: 1px dashed #999;
+        }
+        .error {
+            color: #e53e3e;
+            font-weight: bold;
+        }
+        .success {
+            color: #38a169;
+            font-weight: bold;
+        }
+        .image-details {
+            margin-top: 10px;
+            font-family: monospace;
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 4px;
+        }
+    </style>
+    <script>
+        function logImageStatus(id, success, details) {
+            const statusElement = document.getElementById(`status-${id}`);
+            if (statusElement) {
+                statusElement.textContent = success ? "✓ Image loaded successfully" : "✗ Image failed to load";
+                statusElement.className = success ? "success" : "error";
+                
+                const detailsElement = document.getElementById(`details-${id}`);
+                if (detailsElement) {
+                    detailsElement.textContent = details || '';
+                }
+            }
+        }
+        
+        function checkImage(id) {
+            const img = document.getElementById(id);
+            if (img) {
+                img.onload = function() {
+                    logImageStatus(id, true, `Size: ${img.naturalWidth}x${img.naturalHeight}px`);
+                };
+                img.onerror = function() {
+                    logImageStatus(id, false, `Error loading image from: ${img.src}`);
+                };
+            }
+        }
+        
+        window.onload = function() {
+            // Initialize all images
+            checkImage('logo-direct');
+            checkImage('hero-direct');
+            checkImage('logo-with-cache-bust');
+            checkImage('hero-with-cache-bust');
+            checkImage('placeholder');
+        };
+    </script>
+</head>
+<body>
+    <h1>CertCop Image Testing Page</h1>
+    <p>This page tests various ways of loading images to diagnose display issues.</p>
+    
+    <h2>1. Direct Image References</h2>
+    <div class="image-container">
+        <h3>Logo Image (Direct)</h3>
+        <img id="logo-direct" src="/uploads/1743365379270-ssl-certificate.png" alt="Logo">
+        <div id="status-logo-direct" class="error">Checking image...</div>
+        <div id="details-logo-direct" class="image-details"></div>
+    </div>
+    
+    <div class="image-container">
+        <h3>Hero Image (Direct)</h3>
+        <img id="hero-direct" src="/uploads/1743366034919-Dashboards.png" alt="Hero">
+        <div id="status-hero-direct" class="error">Checking image...</div>
+        <div id="details-hero-direct" class="image-details"></div>
+    </div>
+    
+    <h2>2. With Cache Busting</h2>
+    <div class="image-container">
+        <h3>Logo Image (With Cache Busting)</h3>
+        <img id="logo-with-cache-bust" src="/uploads/1743365379270-ssl-certificate.png?t=123456" alt="Logo with cache busting">
+        <div id="status-logo-with-cache-bust" class="error">Checking image...</div>
+        <div id="details-logo-with-cache-bust" class="image-details"></div>
+    </div>
+    
+    <div class="image-container">
+        <h3>Hero Image (With Cache Busting)</h3>
+        <img id="hero-with-cache-bust" src="/uploads/1743366034919-Dashboards.png?t=123456" alt="Hero with cache busting">
+        <div id="status-hero-with-cache-bust" class="error">Checking image...</div>
+        <div id="details-hero-with-cache-bust" class="image-details"></div>
+    </div>
+    
+    <h2>3. Placeholder Image</h2>
+    <div class="image-container">
+        <h3>Placeholder</h3>
+        <img id="placeholder" src="/placeholder.png" alt="Placeholder">
+        <div id="status-placeholder" class="error">Checking image...</div>
+        <div id="details-placeholder" class="image-details"></div>
+    </div>
+    
+    <h2>Browser Information</h2>
+    <div class="image-details" id="browser-info">
+        <script>
+            document.getElementById('browser-info').innerHTML = 
+                `User Agent: ${navigator.userAgent}<br>` +
+                `Platform: ${navigator.platform}<br>` +
+                `Viewport Size: ${window.innerWidth}x${window.innerHeight}<br>` +
+                `Device Pixel Ratio: ${window.devicePixelRatio}`;
+        </script>
+    </div>
+</body>
+</html>

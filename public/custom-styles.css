@@ -1,0 +1,11 @@
+/* Custom styles to override feature card appearance */
+.feature-card {
+  background-color: #2382c6 !important;
+}
+
+.feature-card h3,
+.feature-card p,
+.feature-card span,
+.feature-card svg {
+  color: white !important;
+}

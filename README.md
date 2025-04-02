@@ -25,28 +25,46 @@ CertCop is a comprehensive certificate management and monitoring solution design
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/yourusername/certcop.git
-   cd certcop
+   git clone https://github.com/juanquy/CertCop.git
+   cd CertCop
    ```
 
-2. Install dependencies:
+2. Run the setup script:
    ```bash
-   npm install
+   ./setup.sh
    ```
+   This will:
+   - Install all dependencies
+   - Build the application
+   - Create necessary directories
+   - Set up environment variables
+   - Create an initial admin user if none exists
 
-3. Set up environment variables by creating a `.env.local` file:
-   ```
-   MONGODB_URI=mongodb://localhost:27017/certcop
-   NEXTAUTH_URL=http://localhost:3000
-   NEXTAUTH_SECRET=your-secret-key-here
-   ```
-
-4. Run the application:
+3. Start the application:
    ```bash
-   npm run dev
+   ./start.sh
+   ```
+   or
+   ```bash
+   ./run-certcop.sh
    ```
 
-5. Access the application at http://localhost:3000
+4. Access the application at http://localhost:3000
+
+### Default Admin Credentials
+
+On first deployment, the system automatically creates an admin user with these credentials:
+
+- Email: admin@certcop.com  
+- Password: Admin@1234
+
+**IMPORTANT: Change this password after first login for security purposes!**
+
+You can customize the default admin credentials by setting these environment variables before running setup:
+- ADMIN_EMAIL
+- ADMIN_PASSWORD
+- ADMIN_FIRST_NAME
+- ADMIN_LAST_NAME
 
 ### Production Deployment
 

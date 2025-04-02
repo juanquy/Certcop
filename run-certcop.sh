@@ -100,6 +100,10 @@ export PORT=$PORT
 NEXT_VERSION=$(grep '"next":' package.json | cut -d'"' -f4)
 echo -e "${YELLOW}Using Next.js version: ${NEXT_VERSION}${NC}"
 
+# Create initial admin user if none exists
+echo -e "${YELLOW}Checking for admin users...${NC}"
+node create-admin.js
+
 # Check if we're running in development or production
 if [ -z "$NODE_ENV" ]; then
   # Default to production if NODE_ENV is not set

@@ -48,6 +48,10 @@ fi
 echo "Building the application..."
 npm run build
 
+# Create initial admin user if none exists
+echo "Checking for admin users..."
+node create-admin.js
+
 # Setup complete
 echo "CertCop Next.js setup completed successfully!"
 echo "To start the development server: npm run dev"

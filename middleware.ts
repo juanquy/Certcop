@@ -1,6 +1,61 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getToken } from 'next-auth/jwt';
+import dbConnect from '@/lib/dbConnect';
+import PageVisit from '@/models/PageVisit';
+
+// Function to track page visits
+async function trackPageVisit(request: NextRequest, token: any) {
+  try {
+    // Only track actual page visits, not API calls or static assets
+    const { pathname } = request.nextUrl;
+    if (
+      pathname.startsWith('/api/') ||
+      pathname.startsWith('/_next/') ||
+      pathname.match(/\.(png|jpe?g|gif|svg|webp|bmp|ico|js|css)($|\?)/)
+    ) {
+      return;
+    }
+    
+    // Connect to DB
+    await dbConnect();
+    
+    // Get visitor information
+    const userAgent = request.headers.get('user-agent') || '';
+    const referrer = request.headers.get('referer') || '';
+    
+    // Get IP address from various headers (X-Forwarded-For is common for proxied requests)
+    const forwardedFor = request.headers.get('x-forwarded-for');
+    const ipAddress = forwardedFor ? forwardedFor.split(',')[0].trim() : '127.0.0.1';
+    
+    // Use a cookie to track sessions
+    let sessionId = request.cookies.get('certcop_session_id')?.value;
+    
+    // If no session ID exists, create one
+    if (!sessionId) {
+      sessionId = Math.random().toString(36).substring(2) + Date.now().toString(36);
+    }
+    
+    // Create the visit record
+    await PageVisit.create({
+      path: pathname,
+      referrer,
+      userAgent,
+      ipAddress,
+      userId: token?.id,
+      timestamp: new Date(),
+      sessionId,
+      domainName: request.headers.get('host') || 'certcop.freshbeats.ai'
+    });
+    
+    // Return the session ID so we can set a cookie if needed
+    return sessionId;
+  } catch (error) {
+    // Log but don't block the request if tracking fails
+    console.error('[Visit Tracking] Error tracking page visit:', error);
+    return null;
+  }
+}
 
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -95,6 +150,25 @@ export async function middleware(request: NextRequest) {
   if (isAdminPath && token?.role !== 'admin' && token?.role !== 'superadmin') {
     console.log(`[Middleware] Access denied for non-admin user to: ${path}`);
     return NextResponse.redirect(new URL('/', request.url));
+  }
+  
+  // Track the page visit
+  const sessionId = await trackPageVisit(request, token);
+  
+  // If we need to set a session cookie
+  if (sessionId && !request.cookies.get('certcop_session_id')) {
+    const response = NextResponse.next();
+    
+    // Set the session cookie to expire in 24 hours
+    response.cookies.set('certcop_session_id', sessionId, {
+      maxAge: 60 * 60 * 24, // 24 hours
+      httpOnly: true,
+      path: '/',
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production'
+    });
+    
+    return response;
   }
   
   return NextResponse.next();

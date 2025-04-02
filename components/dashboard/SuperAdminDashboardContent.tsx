@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import VisitorChart from './VisitorChart';
 
 interface OnlineUser {
   _id: string;
@@ -385,6 +386,11 @@ export default function SuperAdminDashboardContent() {
             )}
           </div>
         </div>
+      </div>
+
+      {/* Visitor Activity Chart */}
+      <div className="md:col-span-3">
+        <VisitorChart hours={1} domain="certcop.freshbeats.ai" refreshInterval={30} />
       </div>
 
       {/* Users by Plan Chart */}

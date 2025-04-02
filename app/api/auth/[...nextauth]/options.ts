@@ -51,6 +51,22 @@ export const authOptions: NextAuthOptions = {
     maxAge: 30 * 24 * 60 * 60, // 30 days
   },
   events: {
+    async signIn({ user }) {
+      // Update lastLoginAt when user logs in
+      try {
+        await dbConnect();
+        if (user?.id) {
+          await User.findByIdAndUpdate(
+            user.id,
+            { lastLoginAt: new Date() },
+            { new: true }
+          );
+          console.log(`[Auth] Updated lastLoginAt for user: ${user.id}`);
+        }
+      } catch (error) {
+        console.error('Error updating lastLoginAt:', error);
+      }
+    },
     signOut: async () => {
       // Additional cleanup if needed during sign out
     },

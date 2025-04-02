@@ -11,9 +11,19 @@ async function getOnlineUsers() {
   const thirtyMinutesAgo = new Date();
   thirtyMinutesAgo.setMinutes(thirtyMinutesAgo.getMinutes() - 30);
   
+  console.log(`[SuperAdmin] Looking for users active since: ${thirtyMinutesAgo.toISOString()}`);
+  
+  // Find users with lastLoginAt in the last 30 minutes
   const onlineUsers = await User.find({
     lastLoginAt: { $gte: thirtyMinutesAgo }
   }).select('email firstName lastName role lastLoginAt').lean();
+  
+  console.log(`[SuperAdmin] Found ${onlineUsers.length} online users`);
+  
+  // Log the lastLoginAt timestamps for debugging
+  onlineUsers.forEach(user => {
+    console.log(`[SuperAdmin] User ${user.email} last login: ${new Date(user.lastLoginAt).toISOString()}`);
+  });
   
   return onlineUsers;
 }

@@ -54,7 +54,15 @@ export default function SuperAdminDashboardContent() {
     const fetchSuperAdminStats = async () => {
       try {
         setLoading(true);
-        const response = await fetch('/api/statistics/superadmin');
+        // Add cache busting parameter to prevent browser caching
+        const timestamp = new Date().getTime();
+        const response = await fetch(`/api/statistics/superadmin?t=${timestamp}`, {
+          cache: 'no-store',
+          headers: {
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache'
+          }
+        });
         
         if (!response.ok) {
           throw new Error(`Failed to fetch superadmin statistics: ${response.status}`);
@@ -63,6 +71,7 @@ export default function SuperAdminDashboardContent() {
         const data = await response.json();
         
         if (data.success && data.statistics) {
+          console.log('Received superadmin stats:', data.statistics);
           setStats(data.statistics);
         } else {
           throw new Error('Invalid response format');
@@ -75,14 +84,49 @@ export default function SuperAdminDashboardContent() {
       }
     };
     
+    // Initial fetch
     fetchSuperAdminStats();
     
-    // Setup auto-refresh interval (every 5 minutes)
-    const interval = setInterval(fetchSuperAdminStats, 5 * 60 * 1000);
+    // Setup auto-refresh interval (every 60 seconds for better responsiveness)
+    const interval = setInterval(fetchSuperAdminStats, 60 * 1000);
     
     return () => clearInterval(interval);
   }, []);
   
+  // Function to update current user's online status
+  const updateOnlineStatus = async () => {
+    try {
+      // Call the API to update the current user's lastLoginAt
+      const response = await fetch('/api/users/online', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      if (response.ok) {
+        // Immediately fetch updated stats
+        const timestamp = new Date().getTime();
+        const statsResponse = await fetch(`/api/statistics/superadmin?t=${timestamp}`, {
+          cache: 'no-store',
+          headers: {
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache'
+          }
+        });
+        
+        if (statsResponse.ok) {
+          const data = await statsResponse.json();
+          if (data.success && data.statistics) {
+            setStats(data.statistics);
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error updating online status:', error);
+    }
+  };
+
   // Helper to format dates
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -154,24 +198,36 @@ export default function SuperAdminDashboardContent() {
       {/* Online Users Card */}
       <div className="bg-white dark:bg-gray-800 shadow-lg rounded-lg overflow-hidden md:col-span-1">
         <div className="px-4 py-5 sm:p-6">
-          <div className="flex items-center">
-            <div className="flex-shrink-0 bg-green-100 dark:bg-green-900 rounded-full p-3">
-              <svg className="h-6 w-6 text-green-600 dark:text-green-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+          <div className="flex items-center justify-between">
+            <div className="flex items-center">
+              <div className="flex-shrink-0 bg-green-100 dark:bg-green-900 rounded-full p-3">
+                <svg className="h-6 w-6 text-green-600 dark:text-green-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+              </div>
+              <div className="ml-5 w-0 flex-1">
+                <dl>
+                  <dt className="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">
+                    Online Users (Last 30 min)
+                  </dt>
+                  <dd>
+                    <div className="text-lg font-bold text-gray-900 dark:text-white">
+                      {stats.onlineUsers.count}
+                    </div>
+                  </dd>
+                </dl>
+              </div>
+            </div>
+            <button
+              onClick={updateOnlineStatus}
+              className="text-xs bg-green-100 hover:bg-green-200 text-green-800 font-semibold py-1 px-2 rounded flex items-center"
+              title="Update your online status and refresh"
+            >
+              <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
               </svg>
-            </div>
-            <div className="ml-5 w-0 flex-1">
-              <dl>
-                <dt className="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">
-                  Online Users (Last 30 min)
-                </dt>
-                <dd>
-                  <div className="text-lg font-bold text-gray-900 dark:text-white">
-                    {stats.onlineUsers.count}
-                  </div>
-                </dd>
-              </dl>
-            </div>
+              Refresh
+            </button>
           </div>
         </div>
         <div className="bg-gray-50 dark:bg-gray-700 px-4 py-4 sm:px-6">
@@ -192,6 +248,9 @@ export default function SuperAdminDashboardContent() {
                           {user.firstName} {user.lastName}
                         </p>
                         <p className="text-sm text-gray-500 dark:text-gray-400">{user.email}</p>
+                        <p className="text-xs text-gray-400 dark:text-gray-500">
+                          Last seen: {formatDate(user.lastLoginAt)}
+                        </p>
                       </div>
                     </div>
                     <div>
@@ -203,7 +262,12 @@ export default function SuperAdminDashboardContent() {
                 ))}
               </ul>
             ) : (
-              <p className="text-gray-500 dark:text-gray-400 text-sm">No users currently online</p>
+              <div className="text-center py-3">
+                <p className="text-gray-500 dark:text-gray-400 text-sm mb-2">No users currently online</p>
+                <p className="text-xs text-gray-400 dark:text-gray-500">
+                  Click the "Refresh" button to update your online status
+                </p>
+              </div>
             )}
           </div>
         </div>

@@ -13,6 +13,7 @@ CertCop is a comprehensive certificate management and monitoring solution design
 - **Agent-Based Scanning**: Deploy agents on servers to automatically discover certificates
 - **Subscription Plans**: Multiple tiers with different resource limits and features
 - **Light/Dark Mode**: Customizable user interface theme
+- **Visitor Analytics**: Track site traffic and user engagement in real-time (SuperAdmin)
 
 ## Getting Started
 
@@ -154,6 +155,7 @@ CertCop has a role-based permission system with three user roles:
    - Can manage all users including other admins
    - Can configure system and payment settings
    - Has unrestricted access to all data
+   - Can access real-time visitor analytics dashboard
 
 ## Certificate Sources
 
@@ -188,9 +190,12 @@ For complete details, see [Navigation Documentation](./docs/NAVIGATION.md).
 - [Navigation Structure](./docs/NAVIGATION.md)
 - [User Roles and Plans](./docs/USER_ROLES_AND_PLANS.md)
 - [API Key Management](./docs/API_KEYS.md)
+- [Network Scanning](./docs/NETWORK_SCANNING.md)
 - [Migration Guide](./MIGRATION.md)
 - [Portable Deployment](./PORTABLE_DEPLOYMENT.md)
 - [Update History](./UPDATES.md)
+
+SuperAdmins can access the visitor analytics dashboard at `/superadmin/dashboard` to track real-time site traffic.
 
 ## Troubleshooting
 

@@ -5,9 +5,9 @@ This file tracks major updates and changes to the CertCop application.
 ## TODO List - Upcoming Features
 
 ### High Priority
-- **Active User Monitoring**: Add functionality for Super Admin to monitor currently logged-in users on the server
-  - Create a real-time dashboard to display active user sessions
-  - Show user activity, login time, and last activity timestamp
+- ✅ **Active User Monitoring**: Add functionality for Super Admin to monitor currently logged-in users on the server
+  - ✅ Create a real-time dashboard to display active user sessions
+  - ✅ Show user activity, login time, and last activity timestamp
   - Allow admins to forcibly terminate suspicious sessions if needed
   - Include filtering options by time period, user role, and activity type
 
@@ -18,6 +18,24 @@ This file tracks major updates and changes to the CertCop application.
   - Research security implications of monitoring encrypted connections
   - Determine feasibility of reporting SSL/TLS cipher suite usage and security level
   - Evaluate implementation options in the Go-based agent architecture
+
+## 2025-04-02: SuperAdmin Dashboard and Visitor Analytics
+
+### Added
+- **SuperAdmin Dashboard**: Created a specialized dashboard for superadmins
+  - Added online users tracking with real-time updates
+  - Implemented daily PayPal income monitoring
+  - Added latest registered users display with plan information
+- **Visitor Analytics**: Implemented comprehensive visitor tracking system
+  - Created real-time visitor count and graph for the past hour
+  - Added unique visitor tracking with session management
+  - Implemented minute-by-minute visitor statistics
+  - Created detailed line charts for visitor activity visualization
+- **Page Visit Tracking**: Added system-wide page visit tracking
+  - Integrated with middleware for efficient request handling
+  - Added session-based tracking for anonymous visitors
+  - Created database schema for storing visit information
+  - Implemented API endpoints for retrieving visitor statistics
 
 ## 2025-04-01: Certificate Scanner Enhancements and Certificate Management
 

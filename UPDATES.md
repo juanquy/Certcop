@@ -19,6 +19,51 @@ This file tracks major updates and changes to the CertCop application.
   - Determine feasibility of reporting SSL/TLS cipher suite usage and security level
   - Evaluate implementation options in the Go-based agent architecture
 
+## 2025-04-01: Certificate Scanner Enhancements and Certificate Management
+
+### Fixed
+- **Certificate Detection**: Fixed issue where certificate scanner was not properly detecting SSL/TLS certificates on domains
+  - Implemented proper TLS connection handling using the Node.js TLS module
+  - Enhanced hostname parsing and certificate data extraction
+  - Added better error handling and timeouts to prevent hanging connections
+- **Add to Inventory Functionality**: Fixed non-working "Add to Inventory" button in scanner results
+  - Connected the button to the backend API to save certificates to the database
+  - Added visual feedback to show when certificates have been added
+  - Implemented "Add All to Inventory" button for batch operations
+- **Image Loading Issues**: Fixed issues with image loading and caching in the settings page
+  - Resolved problems with logo and hero image display in settings and landing page
+  - Implemented aggressive cache-busting for images
+  - Added better error handling for image loading failures
+- **Certificate Edit Functionality**: Added missing certificate edit functionality
+  - Created edit page and form for certificates
+  - Connected to API for updating certificate details
+  - Added form validation and error handling
+  - Improved user experience with visual feedback during updates
+- **Certificate Deletion**: Fixed non-working "Delete Certificate" button 
+  - Implemented confirmation dialog for certificate deletion
+  - Added proper error handling and loading states
+  - Connected to API endpoint for certificate deletion
+  - Improved UX with feedback during deletion process
+- **SMTP Settings Validation**: Fixed error when clearing SMTP settings
+  - Added detection for intentional clearing of SMTP configuration
+  - Improved validation logic to handle empty fields properly
+  - Enhanced error handling and user feedback
+
+### Added
+- **Certificate Extraction**: Added detailed certificate information extraction including expiration dates, issuers, and subjects
+- **Scanner Documentation**: Added documentation about certificate scanner implementation in CERTIFICATES.md
+- **Certificate Management**: Enhanced certificate management capabilities with full editing support
+- **Email Configuration Options**: Added support for multiple mail sending methods
+  - Implemented Sendmail integration as alternative to SMTP
+  - Added Postfix support for systems using Postfix MTA
+  - Created method-specific UI controls and validation
+  - Enhanced the email configuration testing system
+- **User Management Enhancements**: Improved user administration capabilities
+  - Implemented password reset functionality for administrators
+  - Added ability to enable/disable user accounts
+  - Created interactive modals for user management actions
+  - Enhanced security with proper permission checks
+
 ## 2025-03-30: Administrative Controls and Website Customization
 
 ### Added

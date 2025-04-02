@@ -77,155 +77,63 @@ export default function CertificateScannerForm({ userId, agents }: CertificateSc
     setScanCompleted(false);
     
     try {
-      // In a real implementation, we'd call an API endpoint for different scan types
-      // For now, simulate different scanning behavior based on scan type
-      let scanMessage = '';
+      console.log(`Starting certificate scan with type: ${formData.scanType}`);
       
-      if (formData.scanType === 'network') {
-        // Simulate network scanning with a longer wait time
-        scanMessage = `Scanning network ${formData.networkRange} on ports ${formData.scanPorts}...`;
-        console.log(scanMessage);
-        
-        // Generate mock results for network scan with different hostnames
-        setTimeout(() => {
-          const ports = formData.scanPorts.split(',').map(p => p.trim());
-          const baseIp = formData.networkRange.split('/')[0].split('.').slice(0, 3).join('.');
-          
-          // Create mock results for IP addresses in the range
-          const mockNetworkResults = [
-            {
-              domain: `${baseIp}.10:443`,
-              status: 'success',
-              issuer: 'Internal CA',
-              validFrom: '2025-01-10T00:00:00.000Z',
-              validTo: '2026-01-10T00:00:00.000Z',
-              serialNumber: '06:d4:e5:f6:a7:b8:c9:d0:e1:f2:a3:b4:c5:d6:e7:f8',
-              keySize: 2048,
-              signatureAlgorithm: 'SHA256withRSA',
-            },
-            {
-              domain: `${baseIp}.15:443`,
-              status: 'success',
-              issuer: 'DigiCert',
-              validFrom: '2025-02-05T00:00:00.000Z',
-              validTo: '2026-02-05T00:00:00.000Z',
-              serialNumber: '07:e5:f6:a7:b8:c9:d0:e1:f2:a3:b4:c5:d6:e7:f8:a9',
-              keySize: 4096,
-              signatureAlgorithm: 'SHA256withRSA',
-            },
-            {
-              domain: `${baseIp}.20:8443`,
-              status: 'warning',
-              message: 'Self-signed certificate',
-              issuer: 'Self Signed',
-              validFrom: '2024-12-01T00:00:00.000Z',
-              validTo: '2025-12-01T00:00:00.000Z',
-              serialNumber: '08:f6:a7:b8:c9:d0:e1:f2:a3:b4:c5:d6:e7:f8:a9:b0',
-              keySize: 2048,
-              signatureAlgorithm: 'SHA256withRSA',
-            },
-            {
-              domain: `${baseIp}.25:443`,
-              status: 'error',
-              message: 'Certificate expired',
-              issuer: "Let's Encrypt",
-              validFrom: '2024-01-01T00:00:00.000Z',
-              validTo: '2024-03-31T00:00:00.000Z',
-              serialNumber: '09:a7:b8:c9:d0:e1:f2:a3:b4:c5:d6:e7:f8:a9:b0:c1',
-              keySize: 2048,
-              signatureAlgorithm: 'SHA256withRSA',
-            },
-          ];
-          
-          setScanResults(mockNetworkResults);
-          setScanCompleted(true);
-          setSuccessMessage(`Network scan completed! Found ${mockNetworkResults.length} certificates on ${formData.networkRange}.`);
-          setIsSubmitting(false);
-        }, 5000); // Longer timeout for network scanning
-      } else {
-        // Mock standard scan results for other scan types
-        setTimeout(() => {
-          // Demo scan results
-          const mockResults = [
-            {
-              domain: 'example.com',
-              status: 'success',
-              issuer: "Let's Encrypt",
-              validFrom: '2025-01-15T00:00:00.000Z',
-              validTo: '2025-04-15T00:00:00.000Z',
-              serialNumber: '03:a1:b2:c3:d4:e5:f6:a7:b8:c9:d0:e1:f2:a3:b4:c5',
-              keySize: 2048,
-              signatureAlgorithm: 'SHA256withRSA',
-            },
-            {
-              domain: 'api.example.com',
-              status: 'success',
-              issuer: 'DigiCert',
-              validFrom: '2025-01-05T00:00:00.000Z',
-              validTo: '2025-04-05T00:00:00.000Z',
-              serialNumber: '04:b2:c3:d4:e5:f6:a7:b8:c9:d0:e1:f2:a3:b4:c5:d6',
-              keySize: 2048,
-              signatureAlgorithm: 'SHA256withRSA',
-            },
-            {
-              domain: 'staging.example.com',
-              status: 'warning',
-              message: 'Certificate expires in 26 days',
-              issuer: "Let's Encrypt",
-              validFrom: '2025-02-10T00:00:00.000Z',
-              validTo: '2025-03-26T00:00:00.000Z',
-              serialNumber: '05:c3:d4:e5:f6:a7:b8:c9:d0:e1:f2:a3:b4:c5:d6:e7',
-              keySize: 2048,
-              signatureAlgorithm: 'SHA256withRSA',
-            },
-          ];
-          
-          setScanResults(mockResults);
-          setScanCompleted(true);
-          setSuccessMessage('Scan completed successfully! Found 3 certificates.');
-          setIsSubmitting(false);
-        }, 3000);
+      // Prepare form data to submit to the API
+      const formDataToSubmit = new FormData();
+      formDataToSubmit.append('userId', userId);
+      formDataToSubmit.append('scanType', formData.scanType);
+      
+      // Add scan-type-specific data
+      if (formData.scanType === 'domain') {
+        formDataToSubmit.append('domains', formData.domains);
+        console.log(`Scanning domains: ${formData.domains}`);
+      } else if (formData.scanType === 'file' && formData.uploadFile) {
+        formDataToSubmit.append('file', formData.uploadFile);
+        console.log(`Scanning from file: ${formData.uploadFile.name}`);
+      } else if (formData.scanType === 'network') {
+        formDataToSubmit.append('networkRange', formData.networkRange);
+        console.log(`Scanning network range: ${formData.networkRange}`);
+      } else if (formData.scanType === 'agent') {
+        formDataToSubmit.append('agentId', formData.agentId);
+        console.log(`Using agent: ${formData.agentId}`);
       }
       
-      // In a real app, we would submit to the API
-      // const formDataToSubmit = new FormData();
-      // formDataToSubmit.append('userId', userId);
-      // formDataToSubmit.append('scanType', formData.scanType);
+      // Add common options
+      formDataToSubmit.append('scanPorts', formData.scanPorts);
+      formDataToSubmit.append('detectInternalCerts', String(formData.detectInternalCerts));
+      formDataToSubmit.append('recursiveSubdomains', String(formData.recursiveSubdomains));
+      formDataToSubmit.append('maxDepth', String(formData.maxDepth));
+      formDataToSubmit.append('tags', formData.tags);
       
-      // if (formData.scanType === 'domain') {
-      //   formDataToSubmit.append('domains', formData.domains);
-      // } else if (formData.scanType === 'file' && formData.uploadFile) {
-      //   formDataToSubmit.append('file', formData.uploadFile);
-      // } else if (formData.scanType === 'network') {
-      //   formDataToSubmit.append('networkRange', formData.networkRange);
-      // } else if (formData.scanType === 'agent') {
-      //   formDataToSubmit.append('agentId', formData.agentId);
-      // }
+      // Call the API to perform the scan
+      const response = await fetch('/api/certificates/scan', {
+        method: 'POST',
+        body: formDataToSubmit,
+      });
       
-      // formDataToSubmit.append('scanPorts', formData.scanPorts);
-      // formDataToSubmit.append('detectInternalCerts', String(formData.detectInternalCerts));
-      // formDataToSubmit.append('recursiveSubdomains', String(formData.recursiveSubdomains));
-      // formDataToSubmit.append('maxDepth', String(formData.maxDepth));
-      // formDataToSubmit.append('tags', formData.tags);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || errorData.message || 'Failed to run scanner');
+      }
       
-      // const response = await fetch('/api/certificates/scan', {
-      //   method: 'POST',
-      //   body: formDataToSubmit,
-      // });
+      const result = await response.json();
+      console.log('Scan results:', result);
       
-      // if (!response.ok) {
-      //   const errorData = await response.json();
-      //   throw new Error(errorData.message || 'Failed to run scanner');
-      // }
+      // Update state with scan results
+      setScanResults(result.certificates || []);
+      setScanCompleted(true);
+      setSuccessMessage(`Scan completed successfully! Found ${result.certificates?.length || 0} certificates.`);
       
-      // const result = await response.json();
-      // setScanResults(result.certificates);
-      // setScanCompleted(true);
-      // setSuccessMessage(`Scan completed successfully! Found ${result.certificates.length} certificates.`);
+      // If no certificates found, show a helpful message
+      if (!result.certificates || result.certificates.length === 0) {
+        setSuccessMessage('Scan completed, but no certificates were found. Try adjusting your scan parameters or checking the domain/IP is correct.');
+      }
     } catch (err: any) {
+      console.error('Scan error:', err);
       setError(err.message || 'An error occurred while running the scanner');
     } finally {
-      // setIsSubmitting(false); // This is commented because we're using setTimeout above to simulate API call
+      setIsSubmitting(false);
     }
   };
   
@@ -236,6 +144,64 @@ export default function CertificateScannerForm({ userId, agents }: CertificateSc
       month: 'short',
       day: 'numeric',
     });
+  };
+  
+  // Function to add a certificate to the inventory
+  const addToInventory = async (certificate: any) => {
+    try {
+      console.log('Adding certificate to inventory:', certificate);
+      
+      // Add some sensible defaults if not provided
+      const certificateData = {
+        name: certificate.name || `${certificate.domain} Certificate`,
+        domain: certificate.domain,
+        issuedBy: certificate.issuedBy,
+        issuedTo: certificate.issuedTo || certificate.domain.split(':')[0],
+        validFrom: certificate.validFrom,
+        validTo: certificate.validTo,
+        fingerprint: certificate.fingerprint || 'Not available',
+        serialNumber: certificate.serialNumber || 'Not available',
+        status: 'active',
+        server: certificate.server || certificate.domain,
+        certificateContent: certificate.certificateContent || 'Discovered through certificate scanner',
+        privateKeySecured: false,
+        organization: certificate.organization || 'Unknown',
+        tags: certificate.tags || [],
+      };
+      
+      // Call the API to add the certificate
+      const response = await fetch('/api/certificates', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(certificateData),
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to add certificate to inventory');
+      }
+      
+      const result = await response.json();
+      console.log('Certificate added successfully:', result);
+      
+      // Show a success message
+      alert(`Certificate for ${certificate.domain} added to inventory!`);
+      
+      // Update the scan results to mark this certificate as added
+      setScanResults(prevResults => 
+        prevResults.map(result => 
+          result.domain === certificate.domain ? { ...result, addedToInventory: true } : result
+        )
+      );
+      
+      return true;
+    } catch (err: any) {
+      console.error('Error adding certificate to inventory:', err);
+      alert(`Error adding certificate: ${err.message}`);
+      return false;
+    }
   };
   
   return (
@@ -643,13 +609,19 @@ sub.example.com"
                       {formatDate(result.validTo)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                      <button
-                        type="button"
-                        className="text-blue-600 hover:text-blue-900 dark:hover:text-blue-400"
-                        disabled
-                      >
-                        Add to Inventory
-                      </button>
+                      {result.addedToInventory ? (
+                        <span className="text-green-600 dark:text-green-400">
+                          Added ✓
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="text-blue-600 hover:text-blue-900 dark:hover:text-blue-400"
+                          onClick={() => addToInventory(result)}
+                        >
+                          Add to Inventory
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -658,13 +630,42 @@ sub.example.com"
           </div>
           
           <div className="mt-4 flex justify-end">
-            <button
-              type="button"
-              onClick={() => router.push('/certificates')}
-              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-            >
-              Back to Certificates
-            </button>
+            <div className="space-x-4">
+              <button
+                type="button"
+                onClick={async () => {
+                  // Filter out certificates that are already added
+                  const unadded = scanResults.filter(result => !result.addedToInventory);
+                  if (unadded.length === 0) {
+                    alert('All certificates have already been added to inventory.');
+                    return;
+                  }
+                  
+                  // Confirm with the user
+                  if (confirm(`Add all ${unadded.length} certificates to inventory?`)) {
+                    // Add each certificate sequentially
+                    let addedCount = 0;
+                    for (const cert of unadded) {
+                      const success = await addToInventory(cert);
+                      if (success) addedCount++;
+                    }
+                    
+                    alert(`Added ${addedCount} certificates to inventory.`);
+                  }
+                }}
+                className="px-4 py-2 text-sm font-medium text-white bg-green-600 border border-transparent rounded-md shadow-sm hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
+              >
+                Add All to Inventory
+              </button>
+              
+              <button
+                type="button"
+                onClick={() => router.push('/certificates')}
+                className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+              >
+                Back to Certificates
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -6,6 +6,8 @@ import Link from 'next/link';
 import dbConnect from '@/lib/dbConnect';
 import mongoose from 'mongoose';
 import { notFound } from 'next/navigation';
+import ResetPasswordButton from '@/components/users/ResetPasswordButton';
+import ToggleUserStatusButton from '@/components/users/ToggleUserStatusButton';
 
 // Helper function to format dates
 const formatDate = (date: Date | string | null | undefined) => {
@@ -175,18 +177,8 @@ export default async function UserDetailPage({ params }: { params: { id: string 
           
           <div className="border-t border-gray-200 dark:border-gray-700 px-4 py-5 sm:px-6">
             <div className="flex justify-end space-x-3">
-              <button 
-                className={`px-4 py-2 text-sm font-medium text-white rounded-md ${
-                  user.isActive
-                    ? 'bg-red-600 hover:bg-red-700'
-                    : 'bg-green-600 hover:bg-green-700'
-                }`}
-              >
-                {user.isActive ? 'Disable Account' : 'Enable Account'}
-              </button>
-              <button className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700">
-                Reset Password
-              </button>
+              <ToggleUserStatusButton userId={params.id} isActive={user.isActive} />
+              <ResetPasswordButton userId={params.id} userEmail={user.email} />
             </div>
           </div>
         </div>

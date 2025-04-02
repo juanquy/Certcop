@@ -31,27 +31,68 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Validate config
-    if (!smtpConfig.server || !smtpConfig.port || !smtpConfig.username || !smtpConfig.password) {
+    // Validate config based on method
+    const method = smtpConfig.method || 'smtp';
+    let transporter;
+    
+    if (method === 'smtp') {
+      // Validate SMTP config
+      if (!smtpConfig.server || !smtpConfig.port || !smtpConfig.username || !smtpConfig.password) {
+        return NextResponse.json(
+          { error: 'Missing required SMTP settings' },
+          { status: 400 }
+        );
+      }
+      
+      // Create SMTP transporter
+      transporter = nodemailer.createTransport({
+        host: smtpConfig.server,
+        port: Number(smtpConfig.port),
+        secure: Boolean(smtpConfig.secure),
+        auth: {
+          user: smtpConfig.username,
+          pass: smtpConfig.password,
+        },
+        tls: {
+          rejectUnauthorized: false // Allow self-signed certificates for testing
+        }
+      });
+    } else if (method === 'sendmail') {
+      // Validate Sendmail config
+      if (!smtpConfig.sendmailPath) {
+        return NextResponse.json(
+          { error: 'Missing required Sendmail path' },
+          { status: 400 }
+        );
+      }
+      
+      // Create Sendmail transporter
+      transporter = nodemailer.createTransport({
+        sendmail: true,
+        path: smtpConfig.sendmailPath,
+        newline: 'unix'
+      });
+    } else if (method === 'postfix') {
+      // Validate Postfix config
+      if (!smtpConfig.postfixPath) {
+        return NextResponse.json(
+          { error: 'Missing required Postfix path' },
+          { status: 400 }
+        );
+      }
+      
+      // Create Postfix transporter (similar to sendmail)
+      transporter = nodemailer.createTransport({
+        sendmail: true,
+        path: smtpConfig.postfixPath,
+        newline: 'unix'
+      });
+    } else {
       return NextResponse.json(
-        { error: 'Missing required SMTP settings' },
+        { error: 'Invalid mail method' },
         { status: 400 }
       );
     }
-
-    // Create transporter with test config
-    const transporter = nodemailer.createTransport({
-      host: smtpConfig.server,
-      port: Number(smtpConfig.port),
-      secure: Boolean(smtpConfig.secure),
-      auth: {
-        user: smtpConfig.username,
-        pass: smtpConfig.password,
-      },
-      tls: {
-        rejectUnauthorized: false // Allow self-signed certificates for testing
-      }
-    });
 
     // Verify connection configuration
     await transporter.verify();

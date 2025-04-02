@@ -4,7 +4,7 @@ import { authOptions } from '../../auth/[...nextauth]/options';
 import dbConnect from '@/lib/dbConnect';
 import Certificate from '@/models/Certificate';
 import mongoose from 'mongoose';
-import { scanNetwork, parseIPNotation } from './network-utils';
+import { scanNetwork, parseIPNotation, checkCertificate } from './network-utils';
 
 // POST /api/certificates/scan
 export async function POST(req: NextRequest) {
@@ -94,58 +94,124 @@ export async function POST(req: NextRequest) {
           details: error instanceof Error ? error.message : 'Unknown error' 
         }, { status: 500 });
       }
-    } else {
-      // For other scan types, return mock data
-      certificates = [
-        {
-          name: 'example.com Certificate',
-          domain: 'example.com',
-          issuedBy: "Let's Encrypt",
-          issuedTo: 'example.com',
-          validFrom: new Date('2025-01-15'),
-          validTo: new Date('2025-04-15'),
-          fingerprint: '1a:2b:3c:4d:5e:6f:7g:8h:9i:0j:1k:2l:3m:4n:5o:6p',
-          status: 'active',
-          server: 'example.com:443',
-          certificateContent: 'Discovered through certificate scanner',
-          privateKeySecured: false,
-          createdBy: new mongoose.Types.ObjectId(userId),
-          organization: 'Example Corp',
-          tags: [...tags]
-        },
-        {
-          name: 'api.example.com Certificate',
-          domain: 'api.example.com',
-          issuedBy: 'DigiCert',
-          issuedTo: 'api.example.com',
-          validFrom: new Date('2025-01-05'),
-          validTo: new Date('2025-04-05'),
-          fingerprint: '2b:3c:4d:5e:6f:7g:8h:9i:0j:1k:2l:3m:4n:5o:6p:7q',
-          status: 'active',
-          server: 'api.example.com:443',
-          certificateContent: 'Discovered through certificate scanner',
-          privateKeySecured: false,
-          createdBy: new mongoose.Types.ObjectId(userId),
-          organization: 'Example Corp',
-          tags: [...tags]
-        },
-        {
-          name: 'staging.example.com Certificate',
-          domain: 'staging.example.com',
-          issuedBy: "Let's Encrypt",
-          issuedTo: 'staging.example.com',
-          validFrom: new Date('2025-02-10'),
-          validTo: new Date('2025-03-26'),
-          fingerprint: '3c:4d:5e:6f:7g:8h:9i:0j:1k:2l:3m:4n:5o:6p:7q:8r',
-          status: 'warning',
-          server: 'staging.example.com:443',
-          certificateContent: 'Discovered through certificate scanner',
-          privateKeySecured: false,
-          createdBy: new mongoose.Types.ObjectId(userId),
-          organization: 'Example Corp',
-          tags: [...tags]
+    } else if (scanType === 'domain') {
+      // Handle domain scanning
+      const domains = (formData.get('domains') as string || '').split('\n').map(d => d.trim()).filter(Boolean);
+      
+      if (domains.length === 0) {
+        return NextResponse.json({ error: 'No domains provided' }, { status: 400 });
+      }
+      
+      console.log(`Starting domain scan for ${domains.length} domains: ${domains.join(', ')}`);
+      
+      // Parse ports from comma-separated string
+      const ports = scanPorts.split(',').map(p => parseInt(p.trim(), 10)).filter(p => !isNaN(p));
+      
+      // Create a list of targets (domain:port combinations)
+      const targets: { domain: string, port: number }[] = [];
+      domains.forEach(domain => {
+        // Check if domain includes a port (e.g., example.com:8443)
+        if (domain.includes(':')) {
+          const [host, portStr] = domain.split(':');
+          const port = parseInt(portStr, 10);
+          if (!isNaN(port)) {
+            targets.push({ domain: host, port });
+          } else {
+            targets.push({ domain, port: 443 }); // Default to 443 if port is invalid
+          }
+        } else {
+          // If no port is specified, add each configured port
+          ports.forEach(port => {
+            targets.push({ domain, port });
+          });
         }
-      ];
+      });
+      
+      try {
+        // Process each domain:port combination
+        const domainResults = await Promise.all(
+          targets.map(async ({ domain, port }) => {
+            try {
+              // In a real implementation, we would perform a TLS handshake
+              // Here we'll perform a very basic check that uses the scan utilities
+              
+              // Check if the domain has a valid SSL certificate
+              const certInfo = await checkCertificate(domain, port, 10000); // Longer timeout for certificate check
+              
+              if (!certInfo) {
+                return {
+                  domain: `${domain}:${port}`,
+                  status: 'error',
+                  message: 'No valid SSL/TLS certificate found'
+                };
+              }
+              
+              // Return certificate information
+              return {
+                name: `${domain} Certificate`,
+                domain: `${domain}:${port}`,
+                issuedBy: certInfo.issuer || 'Unknown Issuer',
+                issuedTo: certInfo.subject || domain,
+                validFrom: certInfo.validFrom,
+                validTo: certInfo.validTo,
+                fingerprint: certInfo.fingerprint || 'Not available',
+                serialNumber: certInfo.serialNumber || 'Not available',
+                status: certInfo.status || 'active',
+                message: certInfo.message,
+                server: `${domain}:${port}`,
+                daysToExpiration: certInfo.daysToExpiration,
+                organization: certInfo.organization || 'Unknown',
+                certificateContent: 'Discovered through certificate scanner',
+                privateKeySecured: false,
+                createdBy: new mongoose.Types.ObjectId(userId),
+                tags: [...tags, 'domain-scan']
+              };
+            } catch (error) {
+              console.error(`Error scanning ${domain}:${port}:`, error);
+              return {
+                domain: `${domain}:${port}`,
+                status: 'error',
+                message: error instanceof Error ? error.message : 'Unknown error'
+              };
+            }
+          })
+        );
+        
+        // Filter out errors and combine results
+        certificates = domainResults.filter(result => result.status !== 'error');
+        
+        console.log(`Domain scan completed, found ${certificates.length} certificates`);
+      } catch (error) {
+        console.error('Error during domain scan:', error);
+        return NextResponse.json({ 
+          error: 'Domain scan failed', 
+          details: error instanceof Error ? error.message : 'Unknown error' 
+        }, { status: 500 });
+      }
+    } else {
+      // Handle other scan types with mock data
+      // In a real implementation, this would be replaced with actual scanning
+      certificates = [];
+      
+      // For agent scan, we would call the agent API
+      if (scanType === 'agent') {
+        const agentId = formData.get('agentId') as string;
+        console.log(`Agent scan requested for agent ID: ${agentId}`);
+        
+        // In a real implementation, we would trigger a scan on the agent
+        // and wait for results or provide a job ID for polling
+        certificates = [];
+      }
+      
+      // For file upload, we would parse the file
+      else if (scanType === 'file') {
+        const file = formData.get('file') as File;
+        if (file) {
+          console.log(`File scan requested with file: ${file.name}`);
+          // In a real implementation, we would read and parse the file
+          certificates = [];
+        }
+      }
     }
     
     // In a real implementation, we would:

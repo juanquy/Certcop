@@ -80,6 +80,10 @@ CertCop offers four subscription tiers:
 | Manage Own Account               | ✓           | ✓            | ✓          | ✓                 | ✓             | ✓                    |
 | View User List                   | ✗           | ✗            | ✗          | ✗                 | ✓             | ✓                    |
 | Manage Users                     | ✗           | ✗            | ✗          | ✗                 | ✓             | ✓                    |
+| Reset Regular User Passwords     | ✗           | ✗            | ✗          | ✗                 | ✓             | ✓                    |
+| Reset Admin User Passwords       | ✗           | ✗            | ✗          | ✗                 | ✗             | ✓                    |
+| Enable/Disable Regular Users     | ✗           | ✗            | ✗          | ✗                 | ✓             | ✓                    |
+| Enable/Disable Admin Users       | ✗           | ✗            | ✗          | ✗                 | ✗             | ✓                    |
 | Create Admin Users               | ✗           | ✗            | ✗          | ✗                 | ✗             | ✓                    |
 | Delete User Accounts             | ✗           | ✗            | ✗          | ✗                 | ✓             | ✓                    |
 | Access Site Settings             | ✗           | ✗            | ✗          | ✗                 | ✓             | ✓                    |
@@ -95,6 +99,8 @@ Global Administrators have complete control over the system. They can:
 
 - Manage all users, including creating and deleting user accounts
 - Create and manage other administrators
+- Reset passwords for any user, including administrators
+- Enable or disable any user account, including administrators
 - Configure payment processing settings
 - Modify subscription pricing
 - Access all certificates and analytics
@@ -104,6 +110,8 @@ Global Administrators have complete control over the system. They can:
 Administrators have elevated privileges but with some restrictions:
 
 - Manage regular users (but cannot create other administrators)
+- Reset passwords for regular users (not for other administrators)
+- Enable or disable regular user accounts
 - View and manage all certificates in the system
 - Configure most system settings
 - Cannot modify payment or pricing settings
@@ -146,3 +154,51 @@ When a user upgrades or downgrades their plan:
 - Upgrading: New features and limits are applied immediately
 - Downgrading: Changes take effect at the end of the current billing cycle
 - If downgrading would put a user above their new plan's resource limits, they'll be prompted to reduce usage before the downgrade takes effect
+
+## User Management Interface
+
+CertCop provides administrators with a comprehensive user management interface with the following capabilities:
+
+### User Listing
+- View all users in the system with filtering and sorting options
+- See key details including user role, status, and last login time
+- Access detailed user profiles with complete account information
+
+### User Details
+The user details page provides a comprehensive view of a user's account, including:
+- Basic profile information (name, email, organization)
+- Account status (active/inactive)
+- Role assignment
+- Creation date and last login time
+- Email verification status
+- MFA status
+- Certificate usage statistics
+
+### User Actions
+From the user details page, administrators can perform several actions:
+
+#### Enable/Disable User Accounts
+- Toggle a user's active status with a single click
+- When disabled, users cannot log into the system
+- Disabling is reversible and preserves all user data
+- Status changes take effect immediately
+
+#### Password Reset
+- Reset a user's password without knowing their current password
+- A secure random password is automatically generated
+- Administrators can customize the generated password if needed
+- Password reset requires confirmation to prevent accidental resets
+- New passwords must meet system security requirements (minimum 8 characters)
+
+#### User Editing
+- Modify user profile information
+- Adjust role assignments (Global Administrators only)
+- Update account settings
+
+### Security Restrictions
+The user management interface includes several security restrictions:
+- Administrators cannot manage other administrators
+- Only Global Administrators can manage administrator accounts
+- Global Administrators cannot be disabled by regular administrators
+- The last Global Administrator account cannot be deleted or disabled
+- Password changes require appropriate permissions based on user roles

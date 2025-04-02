@@ -128,6 +128,72 @@ export async function PUT(
   }
 }
 
+// PATCH /api/users/[id] - For partial updates (e.g. status changes)
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    // Get the authenticated user
+    const session = await getServerSession(authOptions);
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    
+    // Only admins and superadmins can patch users
+    if (session.user.role !== 'admin' && session.user.role !== 'superadmin') {
+      return NextResponse.json({ error: 'Permission denied' }, { status: 403 });
+    }
+    
+    // Connect to the database
+    await dbConnect();
+    
+    // Validate the ID
+    if (!mongoose.Types.ObjectId.isValid(params.id)) {
+      return NextResponse.json({ error: 'Invalid user ID' }, { status: 400 });
+    }
+    
+    // Parse the request body
+    const updates = await req.json();
+    
+    // Restrict fields that can be patched (only allow status changes)
+    const allowedUpdates = {};
+    if ('isActive' in updates) {
+      allowedUpdates['isActive'] = updates.isActive;
+    }
+    
+    // Get the user we're trying to modify
+    const userToUpdate = await User.findById(params.id);
+    
+    // Check if the user exists
+    if (!userToUpdate) {
+      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    }
+    
+    // Prevent changing superadmin status unless you're a superadmin
+    if (userToUpdate.role === 'superadmin' && session.user.role !== 'superadmin') {
+      return NextResponse.json({ 
+        error: 'Only superadmins can modify superadmin users' 
+      }, { status: 403 });
+    }
+    
+    // Update the user
+    const user = await User.findByIdAndUpdate(
+      params.id,
+      { $set: allowedUpdates },
+      { new: true, runValidators: true }
+    ).select('-password -resetPasswordToken -resetPasswordExpires -activationToken -activationExpires');
+    
+    return NextResponse.json({ user });
+  } catch (error: any) {
+    console.error('Error updating user status:', error);
+    return NextResponse.json(
+      { error: 'Failed to update user status', details: error.message },
+      { status: 500 }
+    );
+  }
+}
+
 // DELETE /api/users/[id]
 export async function DELETE(
   req: NextRequest,

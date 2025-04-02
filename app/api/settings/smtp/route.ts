@@ -54,12 +54,38 @@ export async function POST(req: NextRequest) {
     // Parse request body
     const smtpConfig = await req.json();
 
-    // Validate required fields
-    if (!smtpConfig.server || !smtpConfig.port || !smtpConfig.username || (!smtpConfig.password && smtpConfig.password !== undefined)) {
-      return NextResponse.json(
-        { error: 'Missing required SMTP settings' },
-        { status: 400 }
-      );
+    // Check if the user is clearing email settings (all fields empty)
+    const isClearing = 
+      !smtpConfig.method || 
+      (smtpConfig.method === 'smtp' && 
+        !smtpConfig.server && 
+        (!smtpConfig.port || smtpConfig.port === 587) && // Default port or empty
+        !smtpConfig.username && 
+        (!smtpConfig.password || smtpConfig.password === undefined)
+      ) ||
+      (smtpConfig.method === 'sendmail' && !smtpConfig.sendmailPath) ||
+      (smtpConfig.method === 'postfix' && !smtpConfig.postfixPath);
+    
+    // Validate required fields based on method, if not intentionally clearing settings
+    if (!isClearing) {
+      const method = smtpConfig.method || 'smtp';
+      
+      if (method === 'smtp' && (!smtpConfig.server || !smtpConfig.port || !smtpConfig.username || (!smtpConfig.password && smtpConfig.password !== undefined))) {
+        return NextResponse.json(
+          { error: 'Missing required SMTP settings' },
+          { status: 400 }
+        );
+      } else if (method === 'sendmail' && !smtpConfig.sendmailPath) {
+        return NextResponse.json(
+          { error: 'Missing required Sendmail path' },
+          { status: 400 }
+        );
+      } else if (method === 'postfix' && !smtpConfig.postfixPath) {
+        return NextResponse.json(
+          { error: 'Missing required Postfix path' },
+          { status: 400 }
+        );
+      }
     }
 
     // Connect to database

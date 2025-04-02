@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import { useState, FormEvent, useEffect } from 'react';
 import { toast } from 'react-hot-toast';
@@ -12,11 +12,15 @@ interface SMTPSettingsProps {
     secure: boolean;
     fromEmail: string;
     fromName: string;
+    method: 'smtp' | 'sendmail' | 'postfix';
+    sendmailPath?: string;
+    postfixPath?: string;
   };
 }
 
 export default function SMTPSettings({ initialSettings }: SMTPSettingsProps) {
   const [settings, setSettings] = useState({
+    method: initialSettings?.method || 'smtp',
     server: initialSettings?.server || '',
     port: initialSettings?.port || 587,
     username: initialSettings?.username || '',
@@ -24,6 +28,8 @@ export default function SMTPSettings({ initialSettings }: SMTPSettingsProps) {
     secure: initialSettings?.secure ?? true,
     fromEmail: initialSettings?.fromEmail || '',
     fromName: initialSettings?.fromName || 'CertCop',
+    sendmailPath: initialSettings?.sendmailPath || '/usr/sbin/sendmail',
+    postfixPath: initialSettings?.postfixPath || '/usr/sbin/postfix',
   });
   const [loading, setLoading] = useState(false);
   const [testLoading, setTestLoading] = useState(false);
@@ -38,6 +44,7 @@ export default function SMTPSettings({ initialSettings }: SMTPSettingsProps) {
           const data = await response.json();
           if (data.settings) {
             setSettings({
+              method: data.settings.method || 'smtp',
               server: data.settings.server || '',
               port: data.settings.port || 587,
               username: data.settings.username || '',
@@ -45,6 +52,8 @@ export default function SMTPSettings({ initialSettings }: SMTPSettingsProps) {
               secure: data.settings.secure ?? true,
               fromEmail: data.settings.fromEmail || '',
               fromName: data.settings.fromName || 'CertCop',
+              sendmailPath: data.settings.sendmailPath || '/usr/sbin/sendmail',
+              postfixPath: data.settings.postfixPath || '/usr/sbin/postfix',
             });
           }
         }
@@ -58,11 +67,11 @@ export default function SMTPSettings({ initialSettings }: SMTPSettingsProps) {
     fetchSMTPSettings();
   }, []);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value, type, checked } = e.target;
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value, type } = e.target as HTMLInputElement;
     setSettings(prev => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : value
+      [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value
     }));
   };
 
@@ -120,13 +129,41 @@ export default function SMTPSettings({ initialSettings }: SMTPSettingsProps) {
       const data = await response.json();
       
       if (response.ok) {
-        toast.success('SMTP connection successful');
+        let successMessage = '';
+        switch (settings.method) {
+          case 'smtp':
+            successMessage = 'SMTP connection successful';
+            break;
+          case 'sendmail':
+            successMessage = 'Sendmail configuration successful';
+            break;
+          case 'postfix':
+            successMessage = 'Postfix configuration successful';
+            break;
+          default:
+            successMessage = 'Email configuration successful';
+        }
+        toast.success(successMessage);
       } else {
-        toast.error(`SMTP test failed: ${data.message || 'Unknown error'}`);
+        let errorPrefix = '';
+        switch (settings.method) {
+          case 'smtp':
+            errorPrefix = 'SMTP test failed: ';
+            break;
+          case 'sendmail':
+            errorPrefix = 'Sendmail test failed: ';
+            break;
+          case 'postfix':
+            errorPrefix = 'Postfix test failed: ';
+            break;
+          default:
+            errorPrefix = 'Email test failed: ';
+        }
+        toast.error(`${errorPrefix}${data.message || 'Unknown error'}`);
       }
     } catch (error) {
-      toast.error('Failed to test SMTP connection');
-      console.error('Error testing SMTP connection:', error);
+      toast.error(`Failed to test ${settings.method.toUpperCase()} configuration`);
+      console.error(`Error testing ${settings.method} connection:`, error);
     } finally {
       setTestLoading(false);
     }
@@ -149,62 +186,127 @@ export default function SMTPSettings({ initialSettings }: SMTPSettingsProps) {
       <div className="border-t border-gray-200 dark:border-gray-700 px-4 py-5 sm:p-6">
         <form className="space-y-4" onSubmit={handleSubmit}>
           <div className="grid grid-cols-1 gap-y-4 gap-x-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="server" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                SMTP Server
+            <div className="sm:col-span-2">
+              <label htmlFor="method" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                Mail Method
               </label>
-              <input
-                type="text"
-                name="server"
-                id="server"
-                placeholder="smtp.example.com"
-                value={settings.server}
+              <select
+                id="method"
+                name="method"
+                value={settings.method}
                 onChange={handleChange}
                 className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-              />
+              >
+                <option value="smtp">SMTP</option>
+                <option value="sendmail">Sendmail</option>
+                <option value="postfix">Postfix</option>
+              </select>
+              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                Choose how emails should be sent from the system
+              </p>
             </div>
-            <div>
-              <label htmlFor="port" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                SMTP Port
-              </label>
-              <input
-                type="number"
-                name="port"
-                id="port"
-                placeholder="587"
-                value={settings.port}
-                onChange={handleChange}
-                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-              />
-            </div>
-            <div>
-              <label htmlFor="username" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                SMTP Username
-              </label>
-              <input
-                type="text"
-                name="username"
-                id="username"
-                placeholder="noreply@example.com"
-                value={settings.username}
-                onChange={handleChange}
-                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-              />
-            </div>
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                SMTP Password
-              </label>
-              <input
-                type="password"
-                name="password"
-                id="password"
-                placeholder="••••••••"
-                value={settings.password}
-                onChange={handleChange}
-                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-              />
-            </div>
+
+            {settings.method === 'smtp' && (
+              <>
+                <div>
+                  <label htmlFor="server" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    SMTP Server
+                  </label>
+                  <input
+                    type="text"
+                    name="server"
+                    id="server"
+                    placeholder="smtp.example.com"
+                    value={settings.server}
+                    onChange={handleChange}
+                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                  />
+                </div>
+              </>
+            )}
+            
+            {settings.method === 'sendmail' && (
+              <div className="sm:col-span-2">
+                <label htmlFor="sendmailPath" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Sendmail Path
+                </label>
+                <input
+                  type="text"
+                  name="sendmailPath"
+                  id="sendmailPath"
+                  placeholder="/usr/sbin/sendmail"
+                  value={settings.sendmailPath}
+                  onChange={handleChange}
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                />
+              </div>
+            )}
+            
+            {settings.method === 'postfix' && (
+              <div className="sm:col-span-2">
+                <label htmlFor="postfixPath" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Postfix Path
+                </label>
+                <input
+                  type="text"
+                  name="postfixPath"
+                  id="postfixPath"
+                  placeholder="/usr/sbin/postfix"
+                  value={settings.postfixPath}
+                  onChange={handleChange}
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                />
+              </div>
+            )}
+            
+            {settings.method === 'smtp' && (
+              <div>
+                <label htmlFor="port" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  SMTP Port
+                </label>
+                <input
+                  type="number"
+                  name="port"
+                  id="port"
+                  placeholder="587"
+                  value={settings.port}
+                  onChange={handleChange}
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                />
+              </div>
+            )}
+            {settings.method === 'smtp' && (
+              <div>
+                <label htmlFor="username" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  SMTP Username
+                </label>
+                <input
+                  type="text"
+                  name="username"
+                  id="username"
+                  placeholder="noreply@example.com"
+                  value={settings.username}
+                  onChange={handleChange}
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                />
+              </div>
+            )}
+            {settings.method === 'smtp' && (
+              <div>
+                <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  SMTP Password
+                </label>
+                <input
+                  type="password"
+                  name="password"
+                  id="password"
+                  placeholder="••••••••"
+                  value={settings.password}
+                  onChange={handleChange}
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                />
+              </div>
+            )}
             <div>
               <label htmlFor="fromEmail" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                 From Email
@@ -233,21 +335,23 @@ export default function SMTPSettings({ initialSettings }: SMTPSettingsProps) {
                 className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
               />
             </div>
-            <div className="sm:col-span-2">
-              <div className="flex items-center">
-                <input 
-                  id="secure" 
-                  name="secure" 
-                  type="checkbox" 
-                  checked={settings.secure}
-                  onChange={handleChange}
-                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                />
-                <label htmlFor="secure" className="ml-2 block text-sm text-gray-700 dark:text-gray-300">
-                  Use secure connection (TLS/SSL)
-                </label>
+            {settings.method === 'smtp' && (
+              <div className="sm:col-span-2">
+                <div className="flex items-center">
+                  <input 
+                    id="secure" 
+                    name="secure" 
+                    type="checkbox" 
+                    checked={settings.secure}
+                    onChange={handleChange}
+                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                  />
+                  <label htmlFor="secure" className="ml-2 block text-sm text-gray-700 dark:text-gray-300">
+                    Use secure connection (TLS/SSL)
+                  </label>
+                </div>
               </div>
-            </div>
+            )}
           </div>
           <div className="flex justify-end">
             <button
@@ -256,7 +360,7 @@ export default function SMTPSettings({ initialSettings }: SMTPSettingsProps) {
               onClick={testConnection}
               disabled={testLoading}
             >
-              {testLoading ? 'Testing...' : 'Test Connection'}
+              {testLoading ? 'Testing...' : `Test ${settings.method === 'smtp' ? 'SMTP Connection' : settings.method === 'sendmail' ? 'Sendmail' : 'Postfix'}`}
             </button>
             <button
               type="submit"

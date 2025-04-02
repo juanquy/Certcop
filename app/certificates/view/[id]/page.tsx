@@ -6,6 +6,7 @@ import Link from 'next/link';
 import dbConnect from '@/lib/dbConnect';
 import Certificate from '@/models/Certificate';
 import { notFound } from 'next/navigation';
+import DeleteCertificateButton from '@/components/certificates/DeleteCertificateButton';
 
 // Helper to format dates
 const formatDate = (date: Date) => {
@@ -195,12 +196,7 @@ export default async function CertificateDetailPage({ params }: { params: { id: 
               &larr; Back to Certificates
             </Link>
             
-            <button
-              className="text-sm font-medium text-red-600 hover:text-red-500 dark:text-red-400 dark:hover:text-red-300"
-              // In a real app, this would trigger a modal confirmation
-            >
-              Delete Certificate
-            </button>
+            <DeleteCertificateButton certificateId={certificate._id.toString()} />
           </div>
         </div>
       </div>

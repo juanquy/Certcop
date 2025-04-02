@@ -40,9 +40,34 @@ The certificates page provides a complete list of all your certificates with pow
 From the certificate listing, you can:
 
 - **View Details**: Click on a certificate row to see expanded details
-- **Edit Certificate**: Update certificate information
+- **Edit Certificate**: Update certificate information and settings
 - **Renew Certificate**: Initiate the renewal process
 - **Verify Certificate**: Verify the certificate against the current server state
+- **Delete Certificate**: Remove certificates from your inventory with confirmation
+
+### Editing Certificates
+
+To edit an existing certificate:
+1. Click the "Edit" button from either the certificate list or detail view
+2. Update any of the following information:
+   - Certificate Name
+   - Domain
+   - Issuer
+   - Organization
+   - Validity dates
+   - Notification settings
+   - Certificate content
+3. Save changes to update the certificate in your inventory
+
+### Deleting Certificates
+
+To delete a certificate:
+1. Navigate to the certificate details page
+2. Click the "Delete Certificate" button at the bottom of the page
+3. Confirm the deletion when prompted
+4. Upon successful deletion, you will be returned to the certificates list
+
+Note: Certificate deletion is permanent and cannot be undone. Make sure you want to remove a certificate before confirming deletion.
 
 ## Adding Certificates
 
@@ -168,6 +193,43 @@ Different subscription plans offer varying levels of certificate management capa
 - Ensure proper network connectivity to domains being scanned
 - Check firewall settings to allow scanning on specified ports
 - Verify agent connectivity if using agent-based scanning
+
+### Implementation Notes (2025-04-01 Update)
+
+The certificate scanner uses Node.js TLS module to establish secure connections with servers and extract certificate information. Recent fixes have addressed the following issues:
+
+1. **Certificate Detection Fix (2025-04-01)**
+   - Problem: Scanner was failing to correctly detect certificates on domains
+   - Root Cause: The scanner was using basic TCP connection checks instead of proper TLS handshakes
+   - Fix: Implemented proper TLS connection handling with certificate extraction
+   - Technical Details:
+     - Added proper TLS connection using Node.js `tls.connect()`
+     - Enhanced hostname parsing to handle URLs with protocols and paths
+     - Added certificate data extraction from TLS socket
+     - Fixed network scanning to use the same certificate checking mechanism
+     - Added better error handling and timeouts to prevent hanging connections
+
+2. **Inventory Integration Fix (2025-04-01)**
+   - Problem: "Add to Inventory" button in scan results was disabled
+   - Root Cause: Button was not connected to backend API
+   - Fix: Implemented certificate saving functionality
+   - Technical Details:
+     - Added API integration to save certificates to database
+     - Updated UI to show visual feedback when certificates are added
+     - Added "Add All to Inventory" button for batch operations
+     - Implemented proper state tracking to show when certificates have been added
+
+3. **Certificate Edit Functionality (2025-04-01)**
+   - Problem: Certificate edit page was missing, leading to 404 errors when clicking Edit button
+   - Root Cause: Edit route and components were not implemented
+   - Fix: Developed complete edit functionality
+   - Technical Details:
+     - Created certificate edit page with full form support
+     - Added proper date formatting for form inputs
+     - Implemented notification settings configuration
+     - Connected to the existing API endpoint for updates
+     - Added form validation and error handling
+     - Provided visual feedback during update process
 
 ### Import Problems
 - Verify CSV has the correct column headers

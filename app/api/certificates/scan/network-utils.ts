@@ -1,6 +1,8 @@
 import net from 'net';
-import { TLSSocket } from 'tls';
+import tls, { TLSSocket } from 'tls';
 import * as ipaddr from 'ipaddr.js';
+import { promisify } from 'util';
+import dns from 'dns';
 
 /**
  * Utilities for network IP scanning
@@ -144,46 +146,236 @@ function createTimeout(ms: number): Promise<void> {
 
 /**
  * Check if a host is reachable on a specific port
- * @param host The IP address to check
+ * @param host The hostname or IP address to check
+ * @param port The port to check
+ * @param timeoutMs Timeout in milliseconds
+ * @returns A promise that resolves to true if the host is reachable
+ */
+/**
+ * Extract certificate information from a TLS socket
+ * @param cert The certificate object from the TLS socket
+ * @returns Formatted certificate information
+ */
+function extractCertificateInfo(cert: any) {
+  if (!cert) return null;
+  
+  try {
+    // Extract subject and issuer information
+    const subject = cert.subject || {};
+    const issuer = cert.issuer || {};
+    
+    // Format subject name
+    let subjectName = subject.CN || '';
+    if (Array.isArray(subject.CN)) {
+      subjectName = subject.CN[0];
+    }
+    
+    // Format issuer name
+    let issuerName = issuer.CN || '';
+    if (Array.isArray(issuer.CN)) {
+      issuerName = issuer.CN[0];
+    }
+    
+    // Format organization
+    let organization = subject.O || '';
+    if (Array.isArray(subject.O)) {
+      organization = subject.O[0];
+    }
+    
+    // Parse dates
+    const validFrom = new Date(cert.valid_from);
+    const validTo = new Date(cert.valid_to);
+    
+    // Calculate days until expiration
+    const now = new Date();
+    const daysToExpiration = Math.ceil((validTo.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    
+    // Determine status based on expiration
+    let status = 'active';
+    let message = '';
+    
+    if (daysToExpiration <= 0) {
+      status = 'error';
+      message = 'Certificate has expired';
+    } else if (daysToExpiration <= 30) {
+      status = 'warning';
+      message = `Certificate expires in ${daysToExpiration} days`;
+    }
+    
+    // Return formatted certificate information
+    return {
+      subject: subjectName,
+      issuer: issuerName,
+      organization,
+      validFrom,
+      validTo,
+      fingerprint: cert.fingerprint,
+      serialNumber: cert.serialNumber,
+      daysToExpiration,
+      status,
+      message,
+    };
+  } catch (error) {
+    console.error('Error extracting certificate info:', error);
+    return null;
+  }
+}
+
+/**
+ * Check if a host has a valid SSL/TLS certificate on the specified port
+ * @param host The hostname to check
+ * @param port The port to check (default: 443)
+ * @param timeoutMs Timeout in milliseconds
+ * @returns Certificate information if found, null otherwise
+ */
+export async function checkCertificate(host: string, port = 443, timeoutMs = 5000): Promise<any> {
+  // Clean the hostname
+  let cleanHost = host;
+  if (cleanHost.startsWith('http://')) cleanHost = cleanHost.substring(7);
+  if (cleanHost.startsWith('https://')) cleanHost = cleanHost.substring(8);
+  if (cleanHost.includes('/')) cleanHost = cleanHost.split('/')[0];
+  
+  console.log(`Checking SSL certificate for ${cleanHost}:${port}`);
+  
+  return new Promise(async (resolve) => {
+    try {
+      // Set a timeout to abort if it takes too long
+      const timeoutId = setTimeout(() => {
+        console.log(`Certificate check for ${cleanHost}:${port} timed out after ${timeoutMs}ms`);
+        resolve(null);
+      }, timeoutMs);
+      
+      // Create TLS connection to check the certificate
+      const socket = tls.connect({
+        host: cleanHost,
+        port: port,
+        rejectUnauthorized: false, // Allow self-signed certs
+        servername: cleanHost, // For SNI support
+        timeout: timeoutMs - 500, // Slightly shorter than our overall timeout
+      }, () => {
+        clearTimeout(timeoutId);
+        
+        try {
+          const cert = socket.getPeerCertificate(true);
+          
+          // If the certificate is empty or invalid, return null
+          if (!cert || Object.keys(cert).length === 0) {
+            console.log(`No valid certificate found for ${cleanHost}:${port}`);
+            socket.destroy();
+            resolve(null);
+            return;
+          }
+          
+          console.log(`Found certificate for ${cleanHost}:${port} issued by ${cert.issuer?.CN || 'Unknown'}`);
+          
+          // Extract certificate information
+          const certInfo = extractCertificateInfo(cert);
+          socket.destroy();
+          resolve(certInfo);
+        } catch (error) {
+          console.error(`Error getting certificate for ${cleanHost}:${port}:`, error);
+          socket.destroy();
+          resolve(null);
+        }
+      });
+      
+      // Handle connection errors
+      socket.on('error', (error) => {
+        clearTimeout(timeoutId);
+        console.error(`TLS connection error for ${cleanHost}:${port}:`, error.message);
+        socket.destroy();
+        resolve(null);
+      });
+      
+      // Handle timeout
+      socket.on('timeout', () => {
+        clearTimeout(timeoutId);
+        console.log(`TLS connection to ${cleanHost}:${port} timed out`);
+        socket.destroy();
+        resolve(null);
+      });
+    } catch (error) {
+      console.error(`Exception in checkCertificate for ${cleanHost}:${port}:`, error);
+      resolve(null);
+    }
+  });
+}
+
+/**
+ * Check if a host is reachable on a specific port using TCP connection
+ * @param host The hostname or IP address to check
  * @param port The port to check
  * @param timeoutMs Timeout in milliseconds
  * @returns A promise that resolves to true if the host is reachable
  */
 export async function isReachable(host: string, port: number, timeoutMs = 2000): Promise<boolean> {
+  // Remove any protocol prefixes
+  let cleanHost = host;
+  if (cleanHost.startsWith('http://')) cleanHost = cleanHost.substring(7);
+  if (cleanHost.startsWith('https://')) cleanHost = cleanHost.substring(8);
+  
+  // Remove any path components
+  if (cleanHost.includes('/')) {
+    cleanHost = cleanHost.split('/')[0];
+  }
+  
+  console.log(`Checking reachability of ${cleanHost} on port ${port} with timeout ${timeoutMs}ms`);
+  
   return new Promise<boolean>(resolve => {
-    const socket = new net.Socket();
-    let resolved = false;
-    
-    // Set timeout
-    socket.setTimeout(timeoutMs);
-    
-    // Handle connection
-    socket.on('connect', () => {
-      resolved = true;
-      socket.destroy();
-      resolve(true);
-    });
-    
-    // Handle errors
-    socket.on('error', () => {
-      if (!resolved) {
-        resolved = true;
-        socket.destroy();
-        resolve(false);
-      }
-    });
-    
-    // Handle timeout
-    socket.on('timeout', () => {
-      if (!resolved) {
-        resolved = true;
-        socket.destroy();
-        resolve(false);
-      }
-    });
-    
-    // Try to connect
-    socket.connect(port, host);
+    try {
+      const socket = new net.Socket();
+      let resolved = false;
+      
+      // Set timeout
+      socket.setTimeout(timeoutMs);
+      
+      // Handle connection
+      socket.on('connect', () => {
+        console.log(`Successfully connected to ${cleanHost}:${port}`);
+        if (!resolved) {
+          resolved = true;
+          socket.destroy();
+          resolve(true);
+        }
+      });
+      
+      // Handle errors
+      socket.on('error', (err) => {
+        console.error(`Error connecting to ${cleanHost}:${port}:`, err.message);
+        if (!resolved) {
+          resolved = true;
+          socket.destroy();
+          resolve(false);
+        }
+      });
+      
+      // Handle timeout
+      socket.on('timeout', () => {
+        console.log(`Connection to ${cleanHost}:${port} timed out after ${timeoutMs}ms`);
+        if (!resolved) {
+          resolved = true;
+          socket.destroy();
+          resolve(false);
+        }
+      });
+      
+      // Try to connect
+      console.log(`Attempting to connect to ${cleanHost}:${port}`);
+      socket.connect(port, cleanHost);
+      
+      // Ensure we don't leave hanging connections
+      setTimeout(() => {
+        if (!resolved) {
+          console.log(`Force closing connection to ${cleanHost}:${port} after timeout`);
+          resolved = true;
+          socket.destroy();
+          resolve(false);
+        }
+      }, timeoutMs + 500); // Add 500ms buffer
+    } catch (error) {
+      console.error(`Exception in isReachable for ${cleanHost}:${port}:`, error);
+      resolve(false);
+    }
   });
 }
 
@@ -228,25 +420,39 @@ export async function scanNetwork(
   async function scanHost(host: string): Promise<void> {
     for (const port of ports) {
       try {
-        // Check if the host is reachable on this port
+        // First check if the host is reachable on this port
         const reachable = await isReachable(host, port, timeoutMs);
         
         if (reachable) {
-          // In a real implementation, we would perform a TLS handshake and extract certificate details
-          // For now, we simulate finding a certificate with mock data
-          results.push({
-            host,
-            port,
-            status: 'success',
-            certificate: {
-              subject: { CN: `${host}:${port}` },
-              issuer: { CN: 'Mock CA' },
-              valid_from: new Date().toISOString(),
-              valid_to: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
-              fingerprint: 'aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99',
-              serialNumber: '1234567890',
-            }
-          });
+          // If reachable, perform a TLS handshake to extract certificate details
+          const certInfo = await checkCertificate(host, port, timeoutMs * 2);
+          
+          if (certInfo) {
+            // Add the certificate to the results
+            results.push({
+              host,
+              port,
+              status: certInfo.status || 'success',
+              message: certInfo.message,
+              certificate: {
+                subject: { CN: certInfo.subject },
+                issuer: { CN: certInfo.issuer },
+                valid_from: certInfo.validFrom.toISOString(),
+                valid_to: certInfo.validTo.toISOString(),
+                fingerprint: certInfo.fingerprint,
+                serialNumber: certInfo.serialNumber,
+                organization: certInfo.organization
+              }
+            });
+          } else {
+            // Host is reachable but no certificate found
+            results.push({
+              host,
+              port,
+              status: 'warning',
+              message: 'Host is reachable but no SSL/TLS certificate was found'
+            });
+          }
         }
       } catch (error) {
         console.error(`Error scanning ${host}:${port}:`, error);

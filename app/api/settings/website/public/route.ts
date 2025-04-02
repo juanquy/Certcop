@@ -7,67 +7,6 @@ export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
 export const revalidate = 0;
 
-// GET public settings
-export async function GET(request: NextRequest) {
-  try {
-    // Get timestamp for cache busting
-    const timestamp = Date.now();
-    
-    await dbConnect();
-    
-    // Get landing page settings
-    const landingPageSettings = await AppSetting.getByCategory('landingPage');
-    
-    // Get pricing settings
-    const pricingSettings = await AppSetting.getByCategory('pricingPage');
-    
-    // Process the settings to add cache busting parameters to image URLs
-    const processedLandingPageSettings = landingPageSettings?.settings || defaultLandingPageSettings;
-    
-    // Add cache busting parameters to image URLs
-    if (processedLandingPageSettings.appearance) {
-      if (processedLandingPageSettings.appearance.logoUrl) {
-        // Remove any existing query parameters
-        const baseLogoUrl = processedLandingPageSettings.appearance.logoUrl.split('?')[0];
-        // Add unique timestamp and random value
-        processedLandingPageSettings.appearance.logoUrl = `${baseLogoUrl}?t=${timestamp}&r=${Math.random()}`;
-      }
-      
-      if (processedLandingPageSettings.appearance.heroImageUrl) {
-        // Remove any existing query parameters
-        const baseHeroUrl = processedLandingPageSettings.appearance.heroImageUrl.split('?')[0];
-        // Add unique timestamp and random value
-        processedLandingPageSettings.appearance.heroImageUrl = `${baseHeroUrl}?t=${timestamp}&r=${Math.random()}`;
-      }
-    }
-    
-    // Prepare the response settings
-    const responseSettings = {
-      landingPage: processedLandingPageSettings,
-      pricingPage: pricingSettings?.settings || defaultPricingSettings,
-    };
-    
-    // Log the image URLs for debugging
-    console.log('[API] Returning logoUrl with cache busting:', responseSettings.landingPage.appearance?.logoUrl);
-    console.log('[API] Returning heroImageUrl with cache busting:', responseSettings.landingPage.appearance?.heroImageUrl);
-    
-    // Create the response
-    const response = NextResponse.json(responseSettings);
-    
-    // Add aggressive cache control headers
-    response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0');
-    response.headers.set('Pragma', 'no-cache');
-    response.headers.set('Expires', '0');
-    response.headers.set('Surrogate-Control', 'no-store');
-    response.headers.set('X-CertCop-Cache-Buster', `${timestamp}`);
-    
-    return response;
-  } catch (error) {
-    console.error('Error fetching public website settings:', error);
-    return NextResponse.json({ error: 'Failed to fetch website settings' }, { status: 500 });
-  }
-}
-
 // Default settings in case none are saved in the database
 const defaultLandingPageSettings = {
   hero: {
@@ -219,3 +158,64 @@ const defaultPricingSettings = {
     annualDiscountPercentage: 20,
   },
 };
+
+// GET public settings
+export async function GET(request: NextRequest) {
+  try {
+    // Get timestamp for cache busting
+    const timestamp = Date.now();
+    
+    await dbConnect();
+    
+    // Get landing page settings
+    const landingPageSettings = await AppSetting.getByCategory('landingPage');
+    
+    // Get pricing settings
+    const pricingSettings = await AppSetting.getByCategory('pricingPage');
+    
+    // Process the settings to add cache busting parameters to image URLs
+    const processedLandingPageSettings = landingPageSettings?.settings || defaultLandingPageSettings;
+    
+    // Add cache busting parameters to image URLs
+    if (processedLandingPageSettings.appearance) {
+      if (processedLandingPageSettings.appearance.logoUrl) {
+        // Remove any existing query parameters
+        const baseLogoUrl = processedLandingPageSettings.appearance.logoUrl.split('?')[0];
+        // Add unique timestamp and random value
+        processedLandingPageSettings.appearance.logoUrl = `${baseLogoUrl}?t=${timestamp}&r=${Math.random()}`;
+      }
+      
+      if (processedLandingPageSettings.appearance.heroImageUrl) {
+        // Remove any existing query parameters
+        const baseHeroUrl = processedLandingPageSettings.appearance.heroImageUrl.split('?')[0];
+        // Add unique timestamp and random value
+        processedLandingPageSettings.appearance.heroImageUrl = `${baseHeroUrl}?t=${timestamp}&r=${Math.random()}`;
+      }
+    }
+    
+    // Prepare the response settings
+    const responseSettings = {
+      landingPage: processedLandingPageSettings,
+      pricingPage: pricingSettings?.settings || defaultPricingSettings,
+    };
+    
+    // Log the image URLs for debugging
+    console.log('[API] Returning logoUrl with cache busting:', responseSettings.landingPage.appearance?.logoUrl);
+    console.log('[API] Returning heroImageUrl with cache busting:', responseSettings.landingPage.appearance?.heroImageUrl);
+    
+    // Create the response
+    const response = NextResponse.json(responseSettings);
+    
+    // Add aggressive cache control headers
+    response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0');
+    response.headers.set('Pragma', 'no-cache');
+    response.headers.set('Expires', '0');
+    response.headers.set('Surrogate-Control', 'no-store');
+    response.headers.set('X-CertCop-Cache-Buster', `${timestamp}`);
+    
+    return response;
+  } catch (error) {
+    console.error('Error fetching public website settings:', error);
+    return NextResponse.json({ error: 'Failed to fetch website settings' }, { status: 500 });
+  }
+}

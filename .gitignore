@@ -43,7 +43,8 @@ next-env.d.ts
 !/public/uploads/.gitkeep
 
 # Backup files
-/backups/*.tar.gz
+/backups/*
+!/backups/.gitkeep
 
 # Logs
 /logs/*

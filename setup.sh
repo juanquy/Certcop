@@ -36,6 +36,7 @@ chmod -R 755 logs
 # Install dependencies
 echo "Installing dependencies..."
 npm install
+npm install dotenv --save
 
 # Set up environment variables
 if [ ! -f .env.local ]; then

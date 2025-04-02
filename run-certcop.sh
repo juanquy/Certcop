@@ -67,6 +67,7 @@ fi
 if [ ! -d "node_modules" ]; then
   echo -e "${YELLOW}Node modules not found. Installing dependencies...${NC}"
   npm install
+  npm install dotenv --save
   
   if [ $? -ne 0 ]; then
     echo -e "${RED}Failed to install dependencies. Please run 'npm install' manually.${NC}"

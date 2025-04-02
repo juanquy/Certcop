@@ -98,6 +98,7 @@ echo -e "${GREEN}✓ Directories created and permissions set${NC}"
 # Install dependencies
 echo -e "\n${YELLOW}Installing dependencies...${NC}"
 npm install
+npm install dotenv --save
 
 # Check if installation succeeded
 if [ $? -ne 0 ]; then

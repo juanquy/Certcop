@@ -153,7 +153,7 @@ interface IPageVisitModel extends Model<IPageVisit> {
 }
 
 // Prevent mongoose from creating a new model if it already exists
-const PageVisit = (mongoose.models.PageVisit as IPageVisitModel) || 
+const PageVisit = (mongoose.models?.PageVisit as IPageVisitModel) || 
   mongoose.model<IPageVisit, IPageVisitModel>('PageVisit', PageVisitSchema);
 
 export default PageVisit;

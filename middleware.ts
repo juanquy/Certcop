@@ -80,6 +80,18 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith('/api/settings') || 
     pathname.startsWith('/admin');
   
+  // Check for superadmin-only routes
+  const isSuperAdminPath = 
+    pathname.startsWith('/superadmin') || 
+    pathname.startsWith('/api/statistics/superadmin');
+  
+  // Handle superadmin-only routes
+  if (isSuperAdminPath && token?.role !== 'superadmin') {
+    console.log(`[Middleware] Access denied for non-superadmin user to: ${path}`);
+    return NextResponse.redirect(new URL('/dashboard', request.url));
+  }
+  
+  // Handle admin-only routes
   if (isAdminPath && token?.role !== 'admin' && token?.role !== 'superadmin') {
     console.log(`[Middleware] Access denied for non-admin user to: ${path}`);
     return NextResponse.redirect(new URL('/', request.url));

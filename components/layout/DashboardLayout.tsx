@@ -235,6 +235,21 @@ export default function DashboardLayout({ children, userName, userId, userRole =
                         System Settings
                       </Link>
                     </li>
+                    
+                    {/* SuperAdmin Dashboard - only visible to superadmins */}
+                    {userRoleState === 'superadmin' && (
+                      <li>
+                        <Link
+                          href="/superadmin/dashboard"
+                          className="flex items-center p-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md text-sm"
+                        >
+                          <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                          </svg>
+                          SuperAdmin Dashboard
+                        </Link>
+                      </li>
+                    )}
                   </ul>
                 )}
               </li>

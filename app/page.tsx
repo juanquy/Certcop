@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import Image from 'next/image';
 import LandingThemeToggle from '@/components/layout/LandingThemeToggle';
 
 export default function Home() {
@@ -12,8 +11,8 @@ export default function Home() {
             <div className="flex">
               <div className="flex-shrink-0 flex items-center">
                 <div className="h-10 w-40 flex items-center">
-                  <Image 
-                    src="/images/ssl-certificate.png" 
+                  <img 
+                    src={`/images/ssl-certificate.png?t=${Date.now()}`}
                     alt="CertCop" 
                     width={40}
                     height={40}
@@ -81,8 +80,8 @@ export default function Home() {
             <div className="hidden md:block">
               {/* Dashboard Preview placeholder */}
               <div className="rounded-lg shadow-xl overflow-hidden">
-                <Image 
-                  src="/images/dashboard.png" 
+                <img 
+                  src={`/images/dashboard.png?t=${Date.now()}`}
                   alt="Dashboard Preview" 
                   width={800}
                   height={500}
@@ -91,7 +90,6 @@ export default function Home() {
                     maxWidth: '100%',
                     objectFit: 'cover'
                   }}
-                  priority
                 />
               </div>
             </div>

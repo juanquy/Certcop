@@ -100,16 +100,19 @@ export async function middleware(request: NextRequest) {
     path.includes('/test/') ||
     path.includes('/placeholder') ||
     path.includes('/public/') ||
-    isImageRequest
+    isImageRequest ||
+    path === '/custom-styles.css' ||
+    path === '/clear-image-cache.js'
   ) {
     console.log(`[Middleware] Allowing access to static resource or public API: ${path}`);
     
     // For image requests, add cache control headers
-    if (isImageRequest) {
+    if (isImageRequest || path.endsWith('.css') || path.endsWith('.js')) {
       const response = NextResponse.next();
       response.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
       response.headers.set('Pragma', 'no-cache');
       response.headers.set('Expires', '0');
+      response.headers.set('Access-Control-Allow-Origin', '*');
       return response;
     }
     

@@ -124,10 +124,34 @@ function checkForBrokenImages() {
 // Clear cache immediately
 clearImageCache();
 
+// Special handling for landing page
+function fixLandingPageImages() {
+  if (window.location.pathname === '/' || window.location.pathname === '') {
+    // Target specific landing page images
+    const logo = document.querySelector('img[src*="ssl-certificate.png"]');
+    const dashboard = document.querySelector('img[src*="dashboard.png"]');
+    
+    if (logo) {
+      const cacheBuster = Date.now();
+      console.log('[CertCop] Fixing logo image on landing page');
+      const originalSrc = logo.getAttribute('src');
+      logo.src = `/images/ssl-certificate.png?t=${cacheBuster}`;
+    }
+    
+    if (dashboard) {
+      const cacheBuster = Date.now();
+      console.log('[CertCop] Fixing dashboard image on landing page');
+      const originalSrc = dashboard.getAttribute('src');
+      dashboard.src = `/images/dashboard.png?t=${cacheBuster}`;
+    }
+  }
+}
+
 // Clear cache when the DOM loads
 document.addEventListener('DOMContentLoaded', () => {
   console.log('[CertCop] DOM loaded, clearing image cache');
   clearImageCache();
+  fixLandingPageImages();
   
   // Check for broken images after a short delay
   setTimeout(checkForBrokenImages, 2000);
@@ -138,6 +162,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
     console.log('[CertCop] Page became visible, clearing image cache');
     clearImageCache();
+    fixLandingPageImages();
   }
 });
 

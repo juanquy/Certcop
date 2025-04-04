@@ -19,6 +19,7 @@ export interface IUser extends Document {
   resetPasswordExpires?: Date;
   activationToken?: string;
   activationExpires?: Date;
+  username?: string; // Username field
   comparePassword(candidatePassword: string): Promise<boolean>;
   generateApiKey(): string;
 }
@@ -29,6 +30,12 @@ const UserSchema = new Schema<IUser>({
     required: [true, 'Email is required'],
     unique: true,
     lowercase: true,
+    trim: true,
+  },
+  username: {
+    type: String,
+    sparse: true,
+    unique: true,
     trim: true,
   },
   password: {
@@ -79,6 +86,9 @@ const UserSchema = new Schema<IUser>({
 }, {
   timestamps: true,
 });
+
+// Create an index on lastLoginAt for better performance with online user queries
+UserSchema.index({ lastLoginAt: -1 });
 
 // Hash password before saving
 UserSchema.pre('save', async function (next) {

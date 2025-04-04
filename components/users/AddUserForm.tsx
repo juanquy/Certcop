@@ -50,6 +50,12 @@ export default function AddUserForm({ currentUserRole = 'admin' }: AddUserFormPr
     }
     
     try {
+      console.log('Attempting to create user with data:', {
+        ...formData,
+        password: '[REDACTED]',
+        confirmPassword: '[REDACTED]'
+      });
+      
       const response = await fetch('/api/users', {
         method: 'POST',
         headers: {
@@ -60,22 +66,40 @@ export default function AddUserForm({ currentUserRole = 'admin' }: AddUserFormPr
           firstName: formData.firstName,
           lastName: formData.lastName,
           password: formData.password,
+          username: formData.email.split('@')[0], // Generate username from email
           role: currentUserRole === 'superadmin' ? formData.role : 'user', // Ensure non-superadmins can only create regular users
           plan: formData.plan,
           organization: formData.organization || undefined,
+          isActive: true // Ensure the user is active when created
         }),
       });
 
       const data = await response.json();
+      console.log('User creation response status:', response.status);
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to create user');
+        console.error('Error response from API:', data);
+        
+        // Handle validation errors
+        if (data.validationErrors) {
+          throw new Error(data.details || 'Validation failed');
+        }
+        
+        // Handle duplicate field errors
+        if (data.error === 'Duplicate field') {
+          throw new Error(data.details || 'A field is already in use');
+        }
+        
+        throw new Error(data.details || data.error || 'Failed to create user');
       }
 
+      console.log('User created successfully:', data.user);
+      
       // Redirect to users list page on success
       router.push('/users');
       router.refresh();
     } catch (err: any) {
+      console.error('Error in form submission:', err);
       setError(err.message || 'An error occurred while creating the user');
     } finally {
       setIsLoading(false);

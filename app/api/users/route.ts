@@ -126,6 +126,12 @@ export async function POST(req: NextRequest) {
       }, { status: 400 });
     }
     
+    // Set a username field (use email as default if not provided)
+    // This is needed because the database schema has a unique index on username
+    if (!userData.username) {
+      userData.username = userData.email.split('@')[0]; // Use part before @ as username
+    }
+    
     // Create the user
     const user = new User(userData);
     await user.save();
@@ -141,6 +147,33 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ user: userObject }, { status: 201 });
   } catch (error: any) {
     console.error('Error creating user:', error);
+    
+    // Provide more detailed error messages based on mongoose validation errors
+    if (error.name === 'ValidationError') {
+      const validationErrors = Object.values(error.errors).map((err: any) => err.message);
+      return NextResponse.json(
+        { 
+          error: 'Validation failed', 
+          details: validationErrors.join(', '),
+          validationErrors 
+        },
+        { status: 400 }
+      );
+    }
+    
+    // Handle duplicate key errors (e.g., email already exists)
+    if (error.code === 11000) {
+      const field = Object.keys(error.keyPattern)[0];
+      return NextResponse.json(
+        { 
+          error: 'Duplicate field', 
+          details: `The ${field} is already in use`,
+          field 
+        },
+        { status: 400 }
+      );
+    }
+    
     return NextResponse.json(
       { error: 'Failed to create user', details: error.message },
       { status: 500 }

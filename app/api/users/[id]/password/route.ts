@@ -80,11 +80,13 @@ export async function POST(
       }, { status: 403 });
     }
     
-    // Prevent changing superadmin passwords (unless it's your own)
+    // Allow superadmins to change other superadmins' passwords
+    // Only prevent admins from changing superadmin passwords
     if (user.role === 'superadmin' && 
+        session.user.role !== 'superadmin' &&
         session.user.id !== params.id) {
       return NextResponse.json({ 
-        error: 'You cannot change another superadmin\'s password' 
+        error: 'Only superadmins can change another superadmin\'s password' 
       }, { status: 403 });
     }
     

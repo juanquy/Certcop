@@ -22,7 +22,9 @@ CertCop is a comprehensive certificate management and monitoring solution design
 - Node.js 18.x or higher
 - MongoDB 5.x or higher
 
-### Installation
+### Complete Installation (NEW! All-in-one setup)
+
+Our new deployment script handles everything automatically:
 
 1. Clone the repository:
    ```bash
@@ -30,27 +32,91 @@ CertCop is a comprehensive certificate management and monitoring solution design
    cd CertCop
    ```
 
-2. Run the setup script:
+2. Run the complete deployment script with root permissions:
    ```bash
-   ./setup.sh
-   ```
-   This will:
-   - Install all dependencies
-   - Build the application
-   - Create necessary directories
-   - Set up environment variables
-   - Create an initial admin user if none exists
-
-3. Start the application:
-   ```bash
-   ./start.sh
-   ```
-   or
-   ```bash
-   ./run-certcop.sh
+   chmod +x certcop.sh
+   sudo ./certcop.sh
    ```
 
-4. Access the application at http://localhost:3000
+This single script:
+- Detects and installs Node.js 18.x if missing
+- Detects and installs MongoDB 4.4+ if missing
+- Creates necessary directories and sets permissions
+- Configures environment variables
+- Sets up firewall rules (if ufw is present)
+- Creates an initial superadmin user
+- Sets up a systemd service for automatic startup
+- Builds and starts the application as a background service
+
+3. Access the application at http://localhost:3000 (or http://SERVER_IP:3000 for network access)
+
+### Manual Installation (Alternative method)
+
+If you prefer to install components separately:
+
+#### Step 1: Install Prerequisites
+
+On Ubuntu/Debian:
+```bash
+# Install Node.js 18.x
+curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
+sudo apt-get install -y nodejs
+
+# Install MongoDB 4.4+
+wget -qO - https://www.mongodb.org/static/pgp/server-4.4.asc | sudo apt-key add -
+echo "deb [ arch=amd64,arm64 ] https://repo.mongodb.org/apt/ubuntu focal/mongodb-org/4.4 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-4.4.list
+sudo apt-get update
+sudo apt-get install -y mongodb-org
+sudo systemctl start mongod
+sudo systemctl enable mongod
+```
+
+On CentOS/RHEL:
+```bash
+# Install Node.js 18.x
+curl -fsSL https://rpm.nodesource.com/setup_18.x | sudo bash -
+sudo yum install -y nodejs
+
+# Install MongoDB 4.4+
+cat <<EOF | sudo tee /etc/yum.repos.d/mongodb-org-4.4.repo
+[mongodb-org-4.4]
+name=MongoDB Repository
+baseurl=https://repo.mongodb.org/yum/redhat/$releasever/mongodb-org/4.4/x86_64/
+gpgcheck=1
+enabled=1
+gpgkey=https://www.mongodb.org/static/pgp/server-4.4.asc
+EOF
+sudo yum install -y mongodb-org
+sudo systemctl start mongod
+sudo systemctl enable mongod
+```
+
+#### Step 2: Verify System Compatibility
+
+Run the test script to check if all dependencies are correctly installed:
+
+```bash
+chmod +x certcop-test.sh
+./certcop-test.sh
+```
+
+This will verify Node.js version, MongoDB connection, and required files without making any changes.
+
+#### Step 3: Deploy CertCop
+
+1. Clone or transfer all CertCop files to your server
+
+2. Make the deployment script executable:
+   ```bash 
+   chmod +x certcop.sh
+   ```
+
+3. Run the deployment script:
+   ```bash
+   ./certcop.sh
+   ```
+
+4. Access the application at the URL displayed in the console (typically http://SERVER_IP:3000)
 
 ### Default Admin Credentials
 
@@ -67,21 +133,43 @@ You can customize the default admin credentials by setting these environment var
 - ADMIN_FIRST_NAME
 - ADMIN_LAST_NAME
 
-### Production Deployment
+### Server Management
 
-For production deployment, use the start script:
-
-```bash
-npm run build
-npm start
-```
-
-Or run with the provided deployment scripts:
+After installation with `certcop.sh`, you can manage the server using standard systemd commands:
 
 ```bash
-./setup.sh   # First-time setup
-./start.sh   # Start the application
+# Check server status
+sudo systemctl status certcop
+
+# Start the server
+sudo systemctl start certcop
+
+# Stop the server
+sudo systemctl stop certcop
+
+# Restart the server
+sudo systemctl restart certcop
+
+# View server logs
+sudo journalctl -u certcop -f
 ```
+
+### Development Mode
+
+If you want to run the server in development mode (for coding and debugging):
+
+```bash
+# Start the development server
+./dev.sh
+
+# Or with a custom port
+PORT=4000 ./dev.sh
+```
+
+The development server provides:
+- Hot reloading (changes apply instantly)
+- Better error messages with source mapping
+- Development tools integration
 
 ### Agent Setup
 
@@ -201,12 +289,16 @@ SuperAdmins can access the visitor analytics dashboard at `/superadmin/dashboard
 
 ### Image Display Issues
 
-If you experience issues with uploaded images not displaying on the landing page:
+If you experience issues with images not displaying on the landing page:
 
 1. Check the browser console for any errors related to image loading
 2. Verify that the image paths in the database are correct
 3. Make sure the `/public/uploads` directory has proper permissions
 4. Clear browser cache or add cache-busting parameters to image URLs
+5. Try our image testing tool at `/simple-image-test.html` to diagnose the issue
+6. Use our static landing page as a fallback by accessing the site with `/?try_static=true` parameter
+
+Once you've accessed the site with the `?try_static=true` parameter, it will continue serving the optimized static landing page for 24 hours or until you clear cookies.
 
 Refer to [IMAGE_FIX.md](./IMAGE_FIX.md) for more detailed troubleshooting steps.
 

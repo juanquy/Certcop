@@ -54,7 +54,7 @@ export default function LandingPageContent() {
     fetchSettings();
   }, []);
 
-  // Load service worker registration scripts and handle post-logout image refreshing
+  // Handle post-logout image refreshing and cache clearing
   useEffect(() => {
     // Check if we just logged out recently (within last 2 seconds)
     const checkForRecentLogout = () => {
@@ -77,42 +77,58 @@ export default function LandingPageContent() {
                 console.error('[LandingPage] Error clearing logout flag:', storageError);
               }
               
-              // Force browser cache clearing for images
+              // Try to use the global image cache clearing function
               try {
-                if ('caches' in window) {
-                  caches.keys().then(names => {
-                    for (let name of names) {
-                      if (name.includes('image') || name.includes('certcop')) {
-                        console.log(`[LandingPage] Deleting cache: ${name}`);
-                        caches.delete(name).catch(err => 
-                          console.log(`[LandingPage] Error deleting cache ${name}:`, err)
-                        );
-                      }
-                    }
-                  }).catch(err => 
-                    console.log('[LandingPage] Error getting cache keys:', err)
-                  );
-                }
-              } catch (cacheError) {
-                console.error('[LandingPage] Error accessing cache API:', cacheError);
-              }
-              
-              // Instead of reloading the page, just refresh the images
-              try {
-                document.querySelectorAll('img').forEach(img => {
+                if (typeof window.clearCertCopImageCache === 'function') {
+                  console.log('[LandingPage] Using global cache clearing function');
+                  window.clearCertCopImageCache();
+                } else if (typeof window.clearImageCacheViaSW === 'function') {
+                  console.log('[LandingPage] Using service worker cache clearing function');
+                  window.clearImageCacheViaSW();
+                } else {
+                  // Fallback to direct cache clearing
+                  console.log('[LandingPage] No global cache functions found, using fallback');
+                  
+                  // Force browser cache clearing for images
                   try {
-                    const src = img.getAttribute('src');
-                    if (src) {
-                      const baseUrl = src.split('?')[0];
-                      const newSrc = `${baseUrl}?t=${Date.now()}&fresh=true`;
-                      img.setAttribute('src', newSrc);
+                    if ('caches' in window) {
+                      caches.keys().then(names => {
+                        for (let name of names) {
+                          if (name.includes('image') || name.includes('certcop')) {
+                            console.log(`[LandingPage] Deleting cache: ${name}`);
+                            caches.delete(name).catch(err => 
+                              console.log(`[LandingPage] Error deleting cache ${name}:`, err)
+                            );
+                          }
+                        }
+                      }).catch(err => 
+                        console.log('[LandingPage] Error getting cache keys:', err)
+                      );
                     }
-                  } catch (imgError) {
-                    console.error('[LandingPage] Error refreshing image:', imgError);
+                  } catch (cacheError) {
+                    console.error('[LandingPage] Error accessing cache API:', cacheError);
                   }
-                });
-              } catch (domError) {
-                console.error('[LandingPage] Error accessing DOM for images:', domError);
+                  
+                  // Refresh images directly
+                  try {
+                    document.querySelectorAll('img').forEach(img => {
+                      try {
+                        const src = img.getAttribute('src');
+                        if (src) {
+                          const baseUrl = src.split('?')[0];
+                          const newSrc = `${baseUrl}?t=${Date.now()}&fresh=true`;
+                          img.setAttribute('src', newSrc);
+                        }
+                      } catch (imgError) {
+                        console.error('[LandingPage] Error refreshing image:', imgError);
+                      }
+                    });
+                  } catch (domError) {
+                    console.error('[LandingPage] Error accessing DOM for images:', domError);
+                  }
+                }
+              } catch (clearError) {
+                console.error('[LandingPage] Error clearing image cache:', clearError);
               }
             }
           }
@@ -122,73 +138,34 @@ export default function LandingPageContent() {
       }
     };
     
-    let registerSW: HTMLScriptElement | null = null;
-    let clearCache: HTMLScriptElement | null = null;
-    let scriptLoadAttempted = false;
+    // Note: Script loading is now handled by the parent component using Next.js Script
     
-    // Function to load scripts safely
-    const loadScripts = () => {
-      if (scriptLoadAttempted) return; // Prevent multiple attempts
-      scriptLoadAttempted = true;
-      
-      try {
-        // Check for recent logout first
+    // Check for recent logout on mount
+    checkForRecentLogout();
+    
+    // Set up visibility change handler
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
         checkForRecentLogout();
         
-        // Create and load register-sw.js with error handling
+        // Try to clear image cache when page becomes visible
         try {
-          registerSW = document.createElement('script');
-          registerSW.src = `/register-sw.js?t=${Date.now()}`;
-          registerSW.defer = true;
-          registerSW.onerror = (e) => {
-            console.error('[LandingPage] Error loading service worker registration script:', e);
-            // Remove the script element to avoid error messages
-            if (registerSW && document.head.contains(registerSW)) {
-              document.head.removeChild(registerSW);
-            }
-          };
-          document.head.appendChild(registerSW);
-        } catch (swError) {
-          console.error('[LandingPage] Error creating service worker script:', swError);
+          if (typeof window.clearCertCopImageCache === 'function') {
+            window.clearCertCopImageCache();
+          } else if (typeof window.clearImageCacheViaSW === 'function') {
+            window.clearImageCacheViaSW();
+          }
+        } catch (error) {
+          console.error('[LandingPage] Error clearing cache on visibility change:', error);
         }
-        
-        // Create and load clear-image-cache.js with error handling
-        try {
-          clearCache = document.createElement('script');
-          clearCache.src = `/clear-image-cache.js?t=${Date.now()}`;
-          clearCache.defer = true;
-          clearCache.onerror = (e) => {
-            console.error('[LandingPage] Error loading cache clearing script:', e);
-            // Remove the script element to avoid error messages
-            if (clearCache && document.head.contains(clearCache)) {
-              document.head.removeChild(clearCache);
-            }
-          };
-          document.head.appendChild(clearCache);
-        } catch (cacheError) {
-          console.error('[LandingPage] Error creating cache clearing script:', cacheError);
-        }
-      } catch (error) {
-        console.error('[LandingPage] Error in script loading:', error);
       }
     };
     
-    // Add scripts with a slight delay to prevent render issues
-    const timer = setTimeout(loadScripts, 200);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     
     // Clean up on unmount
     return () => {
-      clearTimeout(timer);
-      try {
-        if (registerSW && document.head.contains(registerSW)) {
-          document.head.removeChild(registerSW);
-        }
-        if (clearCache && document.head.contains(clearCache)) {
-          document.head.removeChild(clearCache);
-        }
-      } catch (cleanupError) {
-        console.error('[LandingPage] Error cleaning up scripts:', cleanupError);
-      }
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, []);
   

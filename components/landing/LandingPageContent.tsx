@@ -1,5 +1,8 @@
 'use client';
 
+// Adding the 'use client' directive at the top tells Next.js this is a client component
+// This prevents server-side rendering errors when using window object
+
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 
@@ -180,8 +183,46 @@ export default function LandingPageContent() {
         : `${settings.appearance.heroImageUrl}?t=${timestamp}&r=${randomValue}`)
     : '/images/dashboard.png';
 
+  // Create a separate component to handle script loading
+  const ScriptLoader = () => {
+    useEffect(() => {
+      // Function to load the scripts dynamically
+      const loadScripts = () => {
+        try {
+          // Load register-sw.js
+          const registerSW = document.createElement('script');
+          registerSW.src = `/register-sw.js?t=${Date.now()}`;
+          registerSW.defer = true;
+          registerSW.setAttribute('data-type', 'service-worker-loader');
+          document.head.appendChild(registerSW);
+          
+          // Load clear-image-cache.js
+          const clearCache = document.createElement('script');
+          clearCache.src = `/clear-image-cache.js?t=${Date.now()}`;
+          clearCache.defer = true;
+          clearCache.setAttribute('data-type', 'cache-clearer');
+          document.head.appendChild(clearCache);
+          
+          console.log('[ScriptLoader] Scripts loaded successfully');
+        } catch (error) {
+          console.error('[ScriptLoader] Error loading scripts:', error);
+        }
+      };
+      
+      // Load scripts with a slight delay
+      const timer = setTimeout(loadScripts, 200);
+      
+      return () => clearTimeout(timer);
+    }, []);
+    
+    return null;
+  };
+
   return (
     <main className="flex min-h-screen flex-col">
+      {/* Scripts loader component */}
+      <ScriptLoader />
+      
       {/* Navigation */}
       <nav className="bg-white dark:bg-gray-800 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

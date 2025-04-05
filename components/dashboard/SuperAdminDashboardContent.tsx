@@ -61,21 +61,39 @@ export default function SuperAdminDashboardContent() {
           cache: 'no-store',
           headers: {
             'Cache-Control': 'no-cache, no-store, must-revalidate',
-            'Pragma': 'no-cache'
+            'Pragma': 'no-cache',
+            'Accept': 'application/json'
           }
         });
         
-        if (!response.ok) {
-          throw new Error(`Failed to fetch superadmin statistics: ${response.status}`);
-        }
-        
-        const data = await response.json();
-        
-        if (data.success && data.statistics) {
-          console.log('Received superadmin stats:', data.statistics);
-          setStats(data.statistics);
-        } else {
-          throw new Error('Invalid response format');
+        try {
+          if (!response.ok) {
+            const contentType = response.headers.get('content-type');
+            if (contentType && contentType.includes('application/json')) {
+              const errorData = await response.json();
+              throw new Error(`Failed to fetch superadmin statistics: ${errorData.error || response.status}`);
+            } else {
+              throw new Error(`Failed to fetch superadmin statistics: ${response.status}`);
+            }
+          }
+          
+          const contentType = response.headers.get('content-type');
+          if (!contentType || !contentType.includes('application/json')) {
+            console.error('Invalid content type received:', contentType);
+            throw new Error('Server returned invalid content type');
+          }
+          
+          const data = await response.json();
+          
+          if (data.success && data.statistics) {
+            console.log('Received superadmin stats:', data.statistics);
+            setStats(data.statistics);
+          } else {
+            throw new Error('Invalid response format');
+          }
+        } catch (parseError) {
+          console.error('Error parsing response:', parseError);
+          throw new Error(`Failed to parse response: ${parseError.message}`);
         }
       } catch (err: any) {
         console.error('Error fetching superadmin statistics:', err);
@@ -88,8 +106,8 @@ export default function SuperAdminDashboardContent() {
     // Initial fetch
     fetchSuperAdminStats();
     
-    // Setup auto-refresh interval (every 60 seconds for better responsiveness)
-    const interval = setInterval(fetchSuperAdminStats, 60 * 1000);
+    // Setup auto-refresh interval (every 30 seconds for better responsiveness)
+    const interval = setInterval(fetchSuperAdminStats, 30 * 1000);
     
     return () => clearInterval(interval);
   }, []);
@@ -97,46 +115,82 @@ export default function SuperAdminDashboardContent() {
   // Function to update current user's online status
   const updateOnlineStatus = async () => {
     try {
+      // Display loading spinner while updating
+      setLoading(true);
+      
       // Call the API to update the current user's lastLoginAt
       const response = await fetch('/api/users/online', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
+        cache: 'no-store'
       });
       
       if (response.ok) {
-        // Immediately fetch updated stats
+        console.log('Successfully updated online status');
+        
+        // Add a small delay to ensure database updates are completed
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        // Immediately fetch updated stats with cache busting
         const timestamp = new Date().getTime();
         const statsResponse = await fetch(`/api/statistics/superadmin?t=${timestamp}`, {
           cache: 'no-store',
           headers: {
             'Cache-Control': 'no-cache, no-store, must-revalidate',
-            'Pragma': 'no-cache'
+            'Pragma': 'no-cache',
+            'Accept': 'application/json'
           }
         });
         
-        if (statsResponse.ok) {
-          const data = await statsResponse.json();
-          if (data.success && data.statistics) {
-            setStats(data.statistics);
+        try {
+          if (statsResponse.ok) {
+            const contentType = statsResponse.headers.get('content-type');
+            if (!contentType || !contentType.includes('application/json')) {
+              console.error('Invalid content type received on refresh:', contentType);
+              throw new Error('Server returned invalid content type');
+            }
+            
+            const data = await statsResponse.json();
+            if (data.success && data.statistics) {
+              console.log('Updated stats after refresh:', data.statistics);
+              setStats(data.statistics);
+            } else {
+              console.error('Invalid response format after refresh');
+            }
+          } else {
+            console.error('Failed to fetch updated stats after refresh:', statsResponse.status);
           }
+        } catch (parseError) {
+          console.error('Error parsing response after refresh:', parseError);
         }
+      } else {
+        console.error('Failed to update online status:', response.status);
       }
     } catch (error) {
       console.error('Error updating online status:', error);
+    } finally {
+      setLoading(false);
     }
   };
 
   // Helper to format dates
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+  const formatDate = (dateString: string | null) => {
+    if (!dateString) return 'Never logged in';
+    
+    try {
+      const date = new Date(dateString);
+      return date.toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    } catch (error) {
+      console.error('Error formatting date:', error, dateString);
+      return 'Invalid date';
+    }
   };
   
   // Helper to format currency
@@ -390,7 +444,11 @@ export default function SuperAdminDashboardContent() {
 
       {/* Visitor Activity Chart */}
       <div className="md:col-span-3">
-        <VisitorChart hours={1} domain="certcop.freshbeats.ai" refreshInterval={30} />
+        <VisitorChart 
+          hours={1} 
+          domain="certcop.freshbeats.ai" 
+          refreshInterval={30} 
+        />
       </div>
 
       {/* Users by Plan Chart */}

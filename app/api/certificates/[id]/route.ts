@@ -80,6 +80,17 @@ export async function PUT(
       updates.validTo = new Date(updates.validTo);
     }
     
+    // Get the existing certificate first (to reference in the activity)
+    const existingCertificate = await Certificate.findOne({
+      _id: params.id, 
+      createdBy: session.user.id
+    }).lean();
+    
+    // Check if the certificate exists
+    if (!existingCertificate) {
+      return NextResponse.json({ error: 'Certificate not found' }, { status: 404 });
+    }
+    
     // Update the certificate
     const certificate = await Certificate.findOneAndUpdate(
       { _id: params.id, createdBy: session.user.id },
@@ -87,9 +98,26 @@ export async function PUT(
       { new: true, runValidators: true }
     );
     
-    // Check if the certificate exists
-    if (!certificate) {
-      return NextResponse.json({ error: 'Certificate not found' }, { status: 404 });
+    // Create activity record for this update
+    try {
+      // Import Activity model
+      const Activity = mongoose.models.Activity || 
+        mongoose.model('Activity', require('@/models/Activity').default.schema);
+      
+      // Create an activity record
+      await Activity.create({
+        type: 'certificate_updated',
+        message: `Updated certificate for ${certificate.domain || 'unknown domain'}`,
+        description: `Certificate details were updated`,
+        relatedTo: certificate._id,
+        relatedModel: 'Certificate',
+        userId: session.user.id,
+      });
+      
+      console.log('Created certificate_updated activity record');
+    } catch (activityError) {
+      // Log the error but don't fail the request
+      console.error('Error creating activity record:', activityError);
     }
     
     return NextResponse.json({ certificate });
@@ -122,6 +150,16 @@ export async function DELETE(
       return NextResponse.json({ error: 'Invalid certificate ID' }, { status: 400 });
     }
     
+    // Get the certificate details before deleting (for activity record)
+    const certificate = await Certificate.findOne({
+      _id: params.id,
+      createdBy: session.user.id,
+    }).lean();
+    
+    if (!certificate) {
+      return NextResponse.json({ error: 'Certificate not found' }, { status: 404 });
+    }
+    
     // Delete the certificate
     const result = await Certificate.deleteOne({
       _id: params.id,
@@ -131,6 +169,26 @@ export async function DELETE(
     // Check if the certificate was deleted
     if (result.deletedCount === 0) {
       return NextResponse.json({ error: 'Certificate not found' }, { status: 404 });
+    }
+    
+    // Create activity record for this deletion
+    try {
+      // Import Activity model
+      const Activity = mongoose.models.Activity || 
+        mongoose.model('Activity', require('@/models/Activity').default.schema);
+      
+      // Create an activity record
+      await Activity.create({
+        type: 'certificate_deleted',
+        message: `Deleted certificate for ${certificate.domain || 'unknown domain'}`,
+        description: `Certificate was removed from the system`,
+        userId: session.user.id,
+      });
+      
+      console.log('Created certificate_deleted activity record');
+    } catch (activityError) {
+      // Log the error but don't fail the request
+      console.error('Error creating activity record:', activityError);
     }
     
     return NextResponse.json({ success: true });

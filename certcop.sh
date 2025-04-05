@@ -278,6 +278,49 @@ if [ ! -d "node_modules" ]; then
   fi
 fi
 
+# Ensure we have appropriate middleware and error handling for API responses
+echo -e "${YELLOW}Checking for important error handling components...${NC}"
+
+# Check for proper error handling in key components
+COMPONENTS_CHECKED=0
+COMPONENTS_VERIFIED=0
+
+if grep -q "Content-Type.*application/json" app/api/statistics/superadmin/route.ts 2>/dev/null; then
+  COMPONENTS_VERIFIED=$((COMPONENTS_VERIFIED+1))
+  COMPONENTS_CHECKED=$((COMPONENTS_CHECKED+1))
+else
+  echo -e "${YELLOW}Warning: Content-Type headers might be missing in superadmin API routes${NC}"
+fi
+
+if grep -q "Content-Type.*application/json" app/api/statistics/visitors/route.ts 2>/dev/null; then
+  COMPONENTS_VERIFIED=$((COMPONENTS_VERIFIED+1))
+  COMPONENTS_CHECKED=$((COMPONENTS_CHECKED+1))
+else
+  echo -e "${YELLOW}Warning: Content-Type headers might be missing in visitors API routes${NC}"
+fi
+
+if grep -q "Content-Type.*application/json" app/api/users/online/route.ts 2>/dev/null; then
+  COMPONENTS_VERIFIED=$((COMPONENTS_VERIFIED+1))
+  COMPONENTS_CHECKED=$((COMPONENTS_CHECKED+1))
+else
+  echo -e "${YELLOW}Warning: Content-Type headers might be missing in users API routes${NC}"
+fi
+
+if grep -q "application/javascript.*charset=utf-8" middleware.ts 2>/dev/null; then
+  COMPONENTS_VERIFIED=$((COMPONENTS_VERIFIED+1))
+  COMPONENTS_CHECKED=$((COMPONENTS_CHECKED+1))
+else
+  echo -e "${YELLOW}Warning: Proper JavaScript MIME types might be missing in middleware.ts${NC}"
+fi
+
+if [ $COMPONENTS_CHECKED -gt 0 ] && [ $COMPONENTS_VERIFIED -eq $COMPONENTS_CHECKED ]; then
+  echo -e "${GREEN}✓ API error handling enhancements are in place.${NC}"
+else
+  echo -e "${YELLOW}Warning: Some API components may be missing proper error handling.${NC}"
+  echo -e "${YELLOW}This may lead to 'Unexpected token <' errors in the browser console.${NC}"
+  echo -e "${YELLOW}Consider running the error handling enhancement script if available.${NC}"
+fi
+
 # Always build the application to ensure we have the latest version
 echo -e "${YELLOW}Building application...${NC}"
 NODE_OPTIONS=--max_old_space_size=4096 npm run build

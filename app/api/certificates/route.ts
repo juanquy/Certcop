@@ -136,6 +136,29 @@ export async function POST(req: NextRequest) {
     // Create the certificate
     const certificate = await Certificate.create(data);
     
+    // Create activity record for the new certificate
+    try {
+      // Import Activity model
+      const mongoose = require('mongoose');
+      const Activity = mongoose.models.Activity || 
+        mongoose.model('Activity', require('@/models/Activity').default.schema);
+      
+      // Create an activity record
+      await Activity.create({
+        type: 'certificate_added',
+        message: `Added certificate for ${certificate.domain || 'unknown domain'}`,
+        description: `New certificate was added to the system`,
+        relatedTo: certificate._id,
+        relatedModel: 'Certificate',
+        userId: session.user.id,
+      });
+      
+      console.log('Created certificate_added activity record');
+    } catch (activityError) {
+      // Log the error but don't fail the request
+      console.error('Error creating activity record:', activityError);
+    }
+    
     return NextResponse.json({ certificate }, { status: 201 });
   } catch (error: any) {
     console.error('Error creating certificate:', error);

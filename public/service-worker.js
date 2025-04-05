@@ -1,5 +1,39 @@
 // CertCop Service Worker for advanced cache control
-// Version: 1.0.0
+// Version: 1.0.2
+
+// Improved error handling for service worker events
+self.addEventListener('install', (event) => {
+  console.log('[Service Worker] Installed');
+  try {
+    self.skipWaiting(); // Force activation
+  } catch (error) {
+    console.error('[Service Worker] Error during installation:', error);
+  }
+});
+
+self.addEventListener('activate', (event) => {
+  console.log('[Service Worker] Activated');
+  try {
+    // Claim clients immediately
+    event.waitUntil(
+      clients.claim()
+        .catch(error => {
+          console.error('[Service Worker] Error claiming clients:', error);
+        })
+    );
+  } catch (error) {
+    console.error('[Service Worker] Error during activation:', error);
+  }
+});
+
+// Handle errors globally
+self.addEventListener('error', (event) => {
+  console.error('[Service Worker] Unhandled error:', event.message, event.filename, event.lineno);
+});
+
+self.addEventListener('unhandledrejection', (event) => {
+  console.error('[Service Worker] Unhandled promise rejection:', event.reason);
+});
 
 const CACHE_NAME = 'certcop-cache-v1';
 const DYNAMIC_CACHE_NAME = 'certcop-dynamic-cache-v1';

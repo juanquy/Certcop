@@ -52,7 +52,7 @@ export async function middleware(request: NextRequest) {
     path.includes('/public/uploads/')
   );
   
-  // Skip auth check for static files, public API endpoints, and images
+  // Skip auth check for static files, public API endpoints, images, and service worker files
   if (
     path.startsWith('/_next/') || 
     path.startsWith('/api/auth/') ||
@@ -64,21 +64,47 @@ export async function middleware(request: NextRequest) {
     path.includes('/uploads/') ||
     isImageRequest ||
     path === '/custom-styles.css' ||
-    path === '/clear-image-cache.js'
+    path === '/clear-image-cache.js' ||
+    path === '/register-sw.js' ||
+    path === '/service-worker.js'
   ) {
     console.log(`[Middleware] Allowing access to static resource or public API: ${path}`);
     
     // For image requests, add aggressive cache control headers
     if (isImageRequest || path.endsWith('.css') || path.endsWith('.js')) {
       const response = NextResponse.next();
-      // Most aggressive cache control settings to prevent caching
-      response.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate, max-age=0');
-      response.headers.set('Pragma', 'no-cache');
-      response.headers.set('Expires', '0');
-      response.headers.set('Access-Control-Allow-Origin', '*');
-      response.headers.set('Surrogate-Control', 'no-store');
-      // Add a vary header to prevent CDN caching
-      response.headers.set('Vary', '*');
+      
+      // Special handling for service worker files - allow caching but with short TTL
+      if (path === '/service-worker.js' || path === '/register-sw.js') {
+        // Service worker needs caching control but should be cached for a short time for proper operation
+        response.headers.set('Cache-Control', 'public, max-age=60');
+        response.headers.set('Service-Worker-Allowed', '/');
+        response.headers.set('Access-Control-Allow-Origin', '*');
+        
+        // Set correct content type to avoid parsing errors
+        if (path === '/service-worker.js') {
+          response.headers.set('Content-Type', 'application/javascript; charset=utf-8');
+        } else if (path === '/register-sw.js') {
+          response.headers.set('Content-Type', 'application/javascript; charset=utf-8');
+        }
+      } else if (path === '/clear-image-cache.js') {
+        // Special handling for cache clearing script
+        response.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate, max-age=0');
+        response.headers.set('Pragma', 'no-cache');
+        response.headers.set('Expires', '0');
+        response.headers.set('Access-Control-Allow-Origin', '*');
+        response.headers.set('Content-Type', 'application/javascript; charset=utf-8');
+      } else {
+        // Most aggressive cache control settings to prevent caching for other assets
+        response.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate, max-age=0');
+        response.headers.set('Pragma', 'no-cache');
+        response.headers.set('Expires', '0');
+        response.headers.set('Access-Control-Allow-Origin', '*');
+        response.headers.set('Surrogate-Control', 'no-store');
+        // Add a vary header to prevent CDN caching
+        response.headers.set('Vary', '*');
+      }
+      
       return response;
     }
     

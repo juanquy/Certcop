@@ -2,8 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { signOut } from 'next-auth/react';
+import { signOut, useSession } from 'next-auth/react';
 import ThemeToggle from './ThemeToggle';
+import { usePathname } from 'next/navigation';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -12,12 +13,16 @@ interface DashboardLayoutProps {
   userRole?: string;
 }
 
-export default function DashboardLayout({ children, userName, userId, userRole = 'user' }: DashboardLayoutProps) {
+export default function DashboardLayout({ children, userName }: DashboardLayoutProps) {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [userPlan, setUserPlan] = useState<string>('free');
-  const [userRoleState, setUserRoleState] = useState<string>(userRole);
+  const [userRoleState, setUserRoleState] = useState<string>('user');
+  const pathname = usePathname();
+  
+  // Use the session directly in the component
+  const { data: session } = useSession();
 
-  // Fetch user plan
+  // Fetch user plan and track page visit
   useEffect(() => {
     async function fetchUserPlan() {
       try {
@@ -32,8 +37,51 @@ export default function DashboardLayout({ children, userName, userId, userRole =
       }
     }
     
+    // Track page visit
+    async function trackPageVisit() {
+      try {
+        // Skip tracking for API routes and static assets
+        if (pathname && 
+            !pathname.startsWith('/api/') && 
+            !pathname.match(/\.(png|jpe?g|gif|svg|webp|bmp|ico|js|css)($|\?)/)) {
+          
+          // Create or get session ID from localStorage
+          let sessionId = '';
+          if (typeof window !== 'undefined') {
+            sessionId = localStorage.getItem('certcop_session_id') || '';
+            if (!sessionId) {
+              sessionId = Math.random().toString(36).substring(2) + Date.now().toString(36);
+              localStorage.setItem('certcop_session_id', sessionId);
+            }
+          }
+          
+          // Send visit data to API
+          await fetch('/api/statistics/visitors/test-visit', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              path: pathname,
+              sessionId,
+              timestamp: new Date().toISOString()
+            }),
+          });
+        }
+      } catch (error) {
+        // Don't block rendering if tracking fails
+        console.error('Error tracking page visit:', error);
+      }
+    }
+    
+    // Update userRoleState from session if available
+    if (session?.user?.role) {
+      setUserRoleState(session.user.role);
+    }
+    
     fetchUserPlan();
-  }, []);
+    trackPageVisit();
+  }, [pathname, session]);
 
   // Toggle user menu dropdown
   const toggleUserMenu = () => {
@@ -59,6 +107,20 @@ export default function DashboardLayout({ children, userName, userId, userRole =
               </div>
             </div>
             <div className="flex items-center space-x-4">
+              {/* Support Button */}
+              <a 
+                href="https://github.com/juanquy/Certcop/issues" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="inline-flex items-center px-3 py-1.5 text-sm font-medium rounded-md bg-blue-600 text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
+              >
+                <svg className="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6" />
+                </svg>
+                Support
+              </a>
+
               {/* Theme Toggle */}
               <ThemeToggle />
               
@@ -118,24 +180,76 @@ export default function DashboardLayout({ children, userName, userId, userRole =
                       >
                         Account Settings
                       </Link>
-                      <button
+                      <a
+                        href="/auth/login"
                         className="block w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-600"
                         role="menuitem"
-                        onClick={() => {
-                          // First clear session cookies with our custom endpoint
-                          fetch('/api/auth/logout')
-                            .then(() => {
-                              // Then navigate to home page
-                              window.location.href = '/';
-                            })
-                            .catch(() => {
-                              // Fallback to direct navigation
-                              window.location.href = '/';
-                            });
+                        onClick={(e) => {
+                          e.preventDefault();
+                          
+                          // First clear client-side image cache and set logout flag
+                          if (typeof window !== 'undefined') {
+                            // Set a flag in localStorage that we're logging out
+                            localStorage.setItem('certcop_logout_time', Date.now().toString());
+                            sessionStorage.setItem('certcop_logging_out', 'true');
+                            
+                            // Force cache clearing
+                            if ('caches' in window) {
+                              caches.keys().then(cacheNames => {
+                                for (let name of cacheNames) {
+                                  console.log(`[Dashboard] Clearing cache: ${name}`);
+                                  caches.delete(name);
+                                }
+                              });
+                            }
+                            
+                            // If we have a service worker, tell it to clear the image cache
+                            try {
+                              if (typeof window.clearImageCacheViaSW === 'function') {
+                                try {
+                                  window.clearImageCacheViaSW();
+                                } catch (innerError) {
+                                  console.log('[DashboardLayout] Error in clearImageCacheViaSW function:', innerError);
+                                }
+                              }
+                            } catch (error) {
+                              console.log('[DashboardLayout] Error accessing service worker functions:', error);
+                            }
+                              
+                            // Always do basic cache clearing regardless of service worker status
+                            try {
+                              if ('caches' in window) {
+                                caches.keys().then(cacheNames => {
+                                  for (let name of cacheNames) {
+                                    console.log(`[DashboardLayout] Clearing cache: ${name}`);
+                                    caches.delete(name).catch(err => 
+                                      console.log(`[DashboardLayout] Error deleting cache ${name}:`, err)
+                                    );
+                                  }
+                                }).catch(err => 
+                                  console.log('[DashboardLayout] Error getting cache keys:', err)
+                                );
+                              }
+                            } catch (cacheError) {
+                              console.log('[DashboardLayout] Error accessing cache API:', cacheError);
+                            }
+                            
+                            // Dispatch an event for any listener
+                            window.postMessage(
+                              { action: 'userLogout', timestamp: Date.now() },
+                              window.location.origin
+                            );
+                          }
+                          
+                          // Wait a short time to make sure cache clearing is initiated
+                          setTimeout(() => {
+                            // Use NextAuth's signOut
+                            signOut({ callbackUrl: '/' });
+                          }, 300);
                         }}
                       >
                         Sign out
-                      </button>
+                      </a>
                     </div>
                   </>
                 )}
@@ -198,7 +312,7 @@ export default function DashboardLayout({ children, userName, userId, userRole =
               <li>
                 <div className="mb-2">
                   <Link
-                    href={userRole === 'superadmin' || userRole === 'admin' ? "/settings" : "/settings/account"}
+                    href={userRoleState === 'superadmin' || userRoleState === 'admin' ? "/settings" : "/settings/account"}
                     className="flex items-center p-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md"
                   >
                     <svg className="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -210,7 +324,7 @@ export default function DashboardLayout({ children, userName, userId, userRole =
                 </div>
                 
                 {/* Show submenu for admins and superadmins */}
-                {(userRole === 'admin' || userRole === 'superadmin') && (
+                {(userRoleState === 'admin' || userRoleState === 'superadmin') && (
                   <ul className="pl-8 space-y-2">
                     <li>
                       <Link

@@ -1,11 +1,46 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import AppSetting from '@/models/AppSetting';
 import dbConnect from '@/lib/dbConnect';
 
-// Disable caching for this route
-export const dynamic = 'force-dynamic';
-export const fetchCache = 'force-no-store';
-export const revalidate = 0;
+// Public endpoint for website settings
+// Does not require authentication
+export async function GET() {
+  try {
+    await dbConnect();
+    
+    // Get landing page settings
+    const landingPageSettings = await AppSetting.getByCategory('landingPage');
+    
+    // Get pricing settings
+    const pricingSettings = await AppSetting.getByCategory('pricingPage');
+    
+    // Process image URLs to ensure they are correctly formatted
+    const landingPageData = landingPageSettings?.settings || defaultLandingPageSettings;
+    
+    // Add timestamp to log for debugging
+    console.log('[API] Returning hero image URL:', landingPageData.appearance?.heroImageUrl);
+    console.log('[API] Returning logo URL:', landingPageData.appearance?.logoUrl);
+    
+    // Create response with enhanced cache control
+    const response = NextResponse.json({
+      landingPage: landingPageData,
+      pricingPage: pricingSettings?.settings || defaultPricingSettings,
+      timestamp: Date.now() // Include timestamp for client-side cache busting
+    });
+    
+    // Add aggressive cache busting headers
+    response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0');
+    response.headers.set('Pragma', 'no-cache');
+    response.headers.set('Expires', '0');
+    response.headers.set('Surrogate-Control', 'no-store');
+    response.headers.set('Vary', '*');
+    
+    return response;
+  } catch (error) {
+    console.error('Error fetching public website settings:', error);
+    return NextResponse.json({ error: 'Failed to fetch website settings' }, { status: 500 });
+  }
+}
 
 // Default settings in case none are saved in the database
 const defaultLandingPageSettings = {
@@ -20,8 +55,8 @@ const defaultLandingPageSettings = {
     secondaryColor: '#1e40af', // blue-800
     accentColor: '#ffffff', // white
     backgroundColor: '#f3f4f6', // gray-100
-    logoUrl: '/placeholder.png',
-    heroImageUrl: '/placeholder.png',
+    logoUrl: '/images/ssl-certificate.png',
+    heroImageUrl: '/images/dashboard.png',
     transparency: 100,
   },
   features: [
@@ -51,106 +86,64 @@ const defaultPricingSettings = {
     {
       id: 'free',
       name: 'Free',
-      code: 'FREE',
       price: '$0',
-      billingCycle: 'Monthly',
-      description: 'Basic certificate monitoring for small websites',
+      description: 'Perfect for small teams or personal projects.',
       featured: false,
       features: [
         'Up to 3 certificates',
-        'Limited to 1 user',
-        'Up to 3 servers',
-        'Email alerts',
-        'Basic dashboard',
+        'Basic monitoring',
+        'Email alerts for expiration',
+        'Community support',
       ],
-      limits: {
-        certificates: 3,
-        users: 1,
-        servers: 3,
-        automatedRenewals: false,
-        apiAccess: false
-      }
     },
     {
       id: 'basic',
       name: 'Basic',
-      code: 'BASIC',
       price: '$9.99',
-      billingCycle: 'Monthly/Yearly',
-      description: 'Essential certificate management for growing websites',
-      yearlyDiscount: 10,
+      description: 'For freelancers and small businesses.',
       featured: false,
       features: [
         'Up to 10 certificates',
-        'Limited to 1 user',
-        'Up to 5 servers',
-        'Email alerts',
-        'Dashboard access',
-        'Certificate inventory',
+        'Enhanced monitoring',
+        'Email alerts for expiration',
+        'Certificate renewal reminders',
+        'Standard support',
+        '7-day history',
       ],
-      limits: {
-        certificates: 10,
-        users: 1,
-        servers: 5,
-        automatedRenewals: false,
-        apiAccess: false
-      }
     },
     {
       id: 'pro',
-      name: 'Professional',
-      code: 'PRO',
+      name: 'Pro',
       price: '$19.99',
-      billingCycle: 'Monthly/Yearly',
-      description: 'Advanced certificate management for business websites',
-      yearlyDiscount: 15,
+      description: 'For growing businesses with advanced certificate needs.',
       featured: true,
       features: [
-        'Up to 25 certificates',
-        'Up to 3 users',
-        'Up to 15 servers',
-        'Email alerts',
-        'Advanced dashboard',
-        'Certificate inventory',
-        'Renewal scheduling',
-        'API access',
-        'Automated renewals',
+        'Up to 50 certificates',
+        'Advanced monitoring',
+        'Email and SMS alerts',
+        'Certificate renewal assistance',
+        'Priority support',
+        '30-day certificate logs and history',
+        'Basic reporting',
       ],
-      limits: {
-        certificates: 25,
-        users: 3,
-        servers: 15,
-        automatedRenewals: true,
-        apiAccess: true
-      }
     },
     {
       id: 'enterprise',
       name: 'Enterprise',
-      code: 'ENTERPRISE',
       price: '$49.99',
-      billingCycle: 'Monthly/Yearly',
-      description: 'Complete certificate management solution for organizations',
-      yearlyDiscount: 20,
+      description: 'Custom certificate management for organizations.',
       featured: false,
       features: [
         'Unlimited certificates',
-        'Up to 10 users',
-        'Unlimited servers',
-        'Priority email alerts',
-        'Advanced dashboard',
-        'Certificate inventory',
-        'Renewal automation',
-        'Priority support',
+        'Premium monitoring',
+        'Multi-channel alerts',
+        'Automated certificate renewal',
+        'Dedicated support',
         'API access',
+        'Custom integrations',
+        'SLA guarantees',
+        'Advanced analytics',
       ],
-      limits: {
-        certificates: -1, // -1 for unlimited
-        users: 10,
-        servers: -1, // -1 for unlimited
-        automatedRenewals: true,
-        apiAccess: true
-      }
     },
   ],
   discounts: {
@@ -158,64 +151,3 @@ const defaultPricingSettings = {
     annualDiscountPercentage: 20,
   },
 };
-
-// GET public settings
-export async function GET(request: NextRequest) {
-  try {
-    // Get timestamp for cache busting
-    const timestamp = Date.now();
-    
-    await dbConnect();
-    
-    // Get landing page settings
-    const landingPageSettings = await AppSetting.getByCategory('landingPage');
-    
-    // Get pricing settings
-    const pricingSettings = await AppSetting.getByCategory('pricingPage');
-    
-    // Process the settings to add cache busting parameters to image URLs
-    const processedLandingPageSettings = landingPageSettings?.settings || defaultLandingPageSettings;
-    
-    // Add cache busting parameters to image URLs
-    if (processedLandingPageSettings.appearance) {
-      if (processedLandingPageSettings.appearance.logoUrl) {
-        // Remove any existing query parameters
-        const baseLogoUrl = processedLandingPageSettings.appearance.logoUrl.split('?')[0];
-        // Add unique timestamp and random value
-        processedLandingPageSettings.appearance.logoUrl = `${baseLogoUrl}?t=${timestamp}&r=${Math.random()}`;
-      }
-      
-      if (processedLandingPageSettings.appearance.heroImageUrl) {
-        // Remove any existing query parameters
-        const baseHeroUrl = processedLandingPageSettings.appearance.heroImageUrl.split('?')[0];
-        // Add unique timestamp and random value
-        processedLandingPageSettings.appearance.heroImageUrl = `${baseHeroUrl}?t=${timestamp}&r=${Math.random()}`;
-      }
-    }
-    
-    // Prepare the response settings
-    const responseSettings = {
-      landingPage: processedLandingPageSettings,
-      pricingPage: pricingSettings?.settings || defaultPricingSettings,
-    };
-    
-    // Log the image URLs for debugging
-    console.log('[API] Returning logoUrl with cache busting:', responseSettings.landingPage.appearance?.logoUrl);
-    console.log('[API] Returning heroImageUrl with cache busting:', responseSettings.landingPage.appearance?.heroImageUrl);
-    
-    // Create the response
-    const response = NextResponse.json(responseSettings);
-    
-    // Add aggressive cache control headers
-    response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0');
-    response.headers.set('Pragma', 'no-cache');
-    response.headers.set('Expires', '0');
-    response.headers.set('Surrogate-Control', 'no-store');
-    response.headers.set('X-CertCop-Cache-Buster', `${timestamp}`);
-    
-    return response;
-  } catch (error) {
-    console.error('Error fetching public website settings:', error);
-    return NextResponse.json({ error: 'Failed to fetch website settings' }, { status: 500 });
-  }
-}

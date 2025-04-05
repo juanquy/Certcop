@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CertCop - Certificate Monitoring for System Administrators</title>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <link rel="stylesheet" href="/custom-styles.css">
+  <style>
+    :root {
+      --primary-color: #2563eb;
+      --secondary-color: #1e40af;
+      --accent-color: #ffffff;
+      --background-color: #f3f4f6;
+    }
+    
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen,
+        Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+      line-height: 1.6;
+      color: #333;
+    }
+    
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 2rem;
+    }
+    
+    nav {
+      background-color: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      padding: 1rem 0;
+    }
+    
+    .nav-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .logo {
+      display: flex;
+      align-items: center;
+    }
+    
+    .logo img {
+      max-height: 40px;
+      max-width: 160px;
+    }
+    
+    .nav-links {
+      display: flex;
+      gap: 2rem;
+      align-items: center;
+    }
+    
+    .nav-link {
+      color: #4b5563;
+      font-weight: 500;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    
+    .nav-link:hover {
+      color: var(--primary-color);
+    }
+    
+    .btn {
+      display: inline-block;
+      padding: 0.5rem 1rem;
+      background-color: var(--primary-color);
+      color: white;
+      font-weight: 500;
+      text-decoration: none;
+      border-radius: 0.375rem;
+      transition: background-color 0.2s;
+    }
+    
+    .btn:hover {
+      background-color: #1d4ed8;
+    }
+    
+    .btn-outline {
+      background-color: transparent;
+      color: white;
+      border: 1px solid white;
+    }
+    
+    .btn-outline:hover {
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+    
+    .hero {
+      background-color: var(--primary-color);
+      color: white;
+      padding: 5rem 0;
+    }
+    
+    .hero-content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3rem;
+      align-items: center;
+    }
+    
+    @media (max-width: 768px) {
+      .hero-content {
+        grid-template-columns: 1fr;
+      }
+      
+      .hero-image {
+        display: none;
+      }
+    }
+    
+    .hero h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-bottom: 1.5rem;
+      line-height: 1.2;
+    }
+    
+    .hero p {
+      font-size: 1.25rem;
+      margin-bottom: 2rem;
+    }
+    
+    .hero-buttons {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    
+    .hero-image {
+      background-color: var(--secondary-color);
+      padding: 1rem;
+      border-radius: 0.5rem;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 320px;
+      overflow: hidden;
+    }
+    
+    .hero-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 0.25rem;
+      transition: transform 0.3s ease;
+    }
+    
+    .hero-image:hover img {
+      transform: scale(1.02);
+    }
+    
+    .features {
+      padding: 5rem 0;
+    }
+    
+    .features-header {
+      text-align: center;
+      margin-bottom: 4rem;
+    }
+    
+    .features-header h2 {
+      font-size: 1.875rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      color: #1f2937;
+    }
+    
+    .features-header p {
+      font-size: 1.25rem;
+      color: #4b5563;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+    
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 2rem;
+    }
+    
+    .feature-card {
+      background-color: var(--primary-color);
+      border-radius: 0.5rem;
+      padding: 1.5rem;
+      color: white;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    .feature-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+    }
+    
+    .feature-icon {
+      margin-bottom: 1rem;
+    }
+    
+    .feature-icon svg {
+      width: 3rem;
+      height: 3rem;
+    }
+    
+    .feature-card h3 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+    
+    .feature-card p {
+      margin-bottom: 1rem;
+    }
+    
+    .feature-list {
+      list-style: none;
+      margin-top: 1rem;
+    }
+    
+    .feature-list li {
+      display: flex;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+    
+    .feature-list li svg {
+      width: 1.25rem;
+      height: 1.25rem;
+      margin-right: 0.5rem;
+      flex-shrink: 0;
+    }
+    
+    .cta {
+      background-color: var(--primary-color);
+      color: white;
+      padding: 4rem 0;
+      text-align: center;
+    }
+    
+    .cta h2 {
+      font-size: 1.875rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+    }
+    
+    .cta p {
+      font-size: 1.25rem;
+      margin-bottom: 2rem;
+      max-width: 700px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    
+    .cta-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    
+    footer {
+      background-color: #1f2937;
+      color: white;
+      padding: 3rem 0;
+    }
+    
+    .footer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 2rem;
+    }
+    
+    .footer-column h3 {
+      font-size: 1.125rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: white;
+    }
+    
+    .footer-column ul {
+      list-style: none;
+    }
+    
+    .footer-column ul li {
+      margin-bottom: 0.5rem;
+    }
+    
+    .footer-column a {
+      color: #9ca3af;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    
+    .footer-column a:hover {
+      color: white;
+    }
+    
+    .footer-column p {
+      color: #9ca3af;
+      margin-bottom: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="container nav-container">
+      <div class="logo">
+        <img src="/uploads/1743843649037-ssl-certificate.png?t=1" alt="CertCop" />
+      </div>
+      <div class="nav-links">
+        <a href="https://github.com/juanquy/Certcop/issues" target="_blank" rel="noopener noreferrer" class="nav-link">
+          Support
+        </a>
+        <a href="/auth/login" class="nav-link">Login</a>
+        <a href="/auth/register" class="btn">Sign Up</a>
+      </div>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="container hero-content">
+      <div>
+        <h1>Never Miss a Certificate Expiration Again</h1>
+        <p>
+          CertCop helps system administrators discover, monitor, and manage SSL/TLS certificates across all your servers - local and remote.
+        </p>
+        <div class="hero-buttons">
+          <a href="/auth/register" class="btn" style="background-color: white; color: #2563eb">
+            Get Started
+          </a>
+          <a href="/pricing#plans" class="btn btn-outline">
+            View Plans
+          </a>
+          <a href="#features" class="btn btn-outline">
+            Learn More
+          </a>
+        </div>
+      </div>
+      <div class="hero-image">
+        <img src="/uploads/1743843601707-Dashboards.png?t=2" alt="CertCop Dashboard" />
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="features">
+    <div class="container">
+      <div class="features-header">
+        <h2>Certificate Monitoring for System Administrators</h2>
+        <p>
+          CertCop provides comprehensive tools to manage your entire certificate infrastructure
+        </p>
+      </div>
+      <div class="features-grid">
+        <!-- Feature 1 -->
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+              <path d="M9 9a2 2 0 114 0 2 2 0 01-4 0z" />
+              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a4 4 0 00-3.446 6.032l-2.261 2.26a1 1 0 101.414 1.415l2.261-2.261A4 4 0 1011 5z" clip-rule="evenodd" />
+            </svg>
+          </div>
+          <h3>Certificate Discovery</h3>
+          <p>
+            Automatically scan your servers to find and catalog all SSL/TLS certificates.
+          </p>
+          <ul class="feature-list">
+            <li>
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+              </svg>
+              <span>Multi-server scanning</span>
+            </li>
+            <li>
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+              </svg>
+              <span>Automated discovery</span>
+            </li>
+            <li>
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+              </svg>
+              <span>Comprehensive certificate details</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Feature 2 -->
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg class="w-12 h-12" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+              <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z" />
+            </svg>
+          </div>
+          <h3>Expiration Monitoring</h3>
+          <p>
+            Get notified before certificates expire to prevent service outages.
+          </p>
+          <ul class="feature-list">
+            <li>
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+              </svg>
+              <span>Email alerts</span>
+            </li>
+            <li>
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+              </svg>
+              <span>Customizable thresholds</span>
+            </li>
+            <li>
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+              </svg>
+              <span>Dashboard indicators</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Feature 3 -->
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg class="w-12 h-12" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+              <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd" />
+            </svg>
+          </div>
+          <h3>Lifecycle Management</h3>
+          <p>
+            Manage the entire certificate lifecycle from issuance to renewal.
+          </p>
+          <ul class="feature-list">
+            <li>
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+              </svg>
+              <span>Renewal tracking</span>
+            </li>
+            <li>
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+              </svg>
+              <span>Certificate inventory</span>
+            </li>
+            <li>
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+              </svg>
+              <span>Automated renewal</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta">
+    <div class="container">
+      <h2>Ready to secure your infrastructure?</h2>
+      <p>Start managing your certificates effectively today.</p>
+      <div class="cta-buttons">
+        <a href="/auth/register" class="btn" style="background-color: white; color: #2563eb">
+          Sign Up For Free
+        </a>
+        <a href="/contact" class="btn btn-outline">
+          Contact Sales
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container footer-grid">
+      <div class="footer-column">
+        <h3>CertCop</h3>
+        <p>
+          The comprehensive SSL/TLS certificate monitoring solution for system administrators.
+        </p>
+        <p>© 2025 CertCop. All rights reserved.</p>
+      </div>
+      
+      <div class="footer-column">
+        <h3>Product</h3>
+        <ul>
+          <li><a href="#features">Features</a></li>
+          <li><a href="/pricing#plans">Pricing</a></li>
+          <li><a href="/about">Security</a></li>
+          <li><a href="/about">Roadmap</a></li>
+        </ul>
+      </div>
+      
+      <div class="footer-column">
+        <h3>Company</h3>
+        <ul>
+          <li><a href="/about">About Us</a></li>
+          <li><a href="/contact">Careers</a></li>
+          <li><a href="/contact">Blog</a></li>
+          <li><a href="/contact">Contact</a></li>
+        </ul>
+      </div>
+      
+      <div class="footer-column">
+        <h3>Resources</h3>
+        <ul>
+          <li><a href="/contact">Documentation</a></li>
+          <li><a href="/contact">Support</a></li>
+          <li><a href="/contact">API</a></li>
+          <li><a href="/contact">Status</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Advanced cache busting and image refresh
+    document.addEventListener('DOMContentLoaded', function() {
+      // Function to generate multiple cache busting parameters
+      function generateCacheBusters() {
+        return {
+          timestamp: Date.now(),
+          random: Math.random().toString(36).substring(2, 10),
+          nonce: Math.floor(Math.random() * 1000000).toString(36)
+        };
+      }
+      
+      // Apply cache busting to all images
+      function refreshImages() {
+        const images = document.querySelectorAll('img');
+        images.forEach(img => {
+          const originalSrc = img.getAttribute('src');
+          if (originalSrc) {
+            const baseSrc = originalSrc.split('?')[0];
+            const busters = generateCacheBusters();
+            img.setAttribute('src', `${baseSrc}?t=${busters.timestamp}&r=${busters.random}&nonce=${busters.nonce}`);
+            
+            // Add transition effect when loading
+            img.style.transition = 'opacity 0.3s ease';
+            img.style.opacity = '0.8';
+            
+            img.onload = function() {
+              img.style.opacity = '1';
+            };
+            
+            // Handle errors by trying default images
+            img.onerror = function() {
+              console.error('Failed to load image:', baseSrc);
+              if (baseSrc.includes('ssl-certificate')) {
+                img.src = '/images/ssl-certificate.png?nocache=' + busters.timestamp;
+              } else if (baseSrc.includes('Dashboard')) {
+                img.src = '/images/dashboard.png?nocache=' + busters.timestamp;
+              }
+            };
+          }
+        });
+      }
+      
+      // Initial refresh
+      refreshImages();
+      
+      // Refresh images every 30 seconds
+      setInterval(refreshImages, 30000);
+    });
+  </script>
+</body>
+</html>

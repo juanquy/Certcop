@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import { Tab } from '@headlessui/react';
 import { useSession } from 'next-auth/react';
-import Image from 'next/image';
 
 // Define types for settings
 interface LandingPageSettings {
@@ -242,7 +241,7 @@ export default function WebsiteSettings() {
     }));
   };
 
-  // Enhanced file upload handler with better error handling and cache busting
+  // Simplified file upload handler that avoids Image component issues
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, fieldName: string) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -254,16 +253,11 @@ export default function WebsiteSettings() {
       const formData = new FormData();
       formData.append('file', file);
       
-      // Upload the file with cache-busting headers
+      // Upload the file with cache-busting parameter
       const timestamp = Date.now();
       const response = await fetch(`/api/upload?t=${timestamp}`, {
         method: 'POST',
-        body: formData,
-        headers: {
-          'Cache-Control': 'no-cache, no-store, must-revalidate',
-          'Pragma': 'no-cache',
-          'Expires': '0',
-        }
+        body: formData
       });
       
       if (!response.ok) {
@@ -274,31 +268,18 @@ export default function WebsiteSettings() {
       const data = await response.json();
       console.log(`Upload successful. File path: ${data.filePath}`);
       
-      // Add cache-busting parameter to the file path
-      const cacheBustedPath = `${data.filePath}?t=${timestamp}`;
-      
       // Update the state with the new file path
       setLandingPageSettings(prev => ({
         ...prev,
         appearance: {
           ...prev.appearance,
-          [fieldName]: data.filePath, // Store clean path in state but display with cache buster
+          [fieldName]: data.filePath,
         },
       }));
-      
-      // Try to clear any browser cache for this image
-      if (typeof window !== 'undefined') {
-        const img = new Image();
-        img.src = cacheBustedPath;
-      }
       
       // Show a success message
       alert(`File "${file.name}" uploaded successfully!`);
       
-      // Force reload after a short delay to ensure the image is refreshed
-      setTimeout(() => {
-        window.location.reload();
-      }, 1000);
     } catch (error) {
       console.error('Error uploading file:', error);
       alert(`Error uploading file: ${error instanceof Error ? error.message : 'Unknown error'}`);

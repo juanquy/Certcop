@@ -8,6 +8,17 @@ import User from '@/models/User';
 
 export const authOptions: NextAuthOptions = {
   adapter: MongoDBAdapter(clientPromise) as any,
+  // Add custom events handling to ensure proper cleanup
+  events: {
+    async signOut({ token }) {
+      try {
+        // When signOut happens, we can do cleanup here on the server side
+        console.log('[NextAuth] User signed out:', token?.sub);
+      } catch (error) {
+        console.error('[NextAuth] Error during signOut event:', error);
+      }
+    }
+  },
   providers: [
     CredentialsProvider({
       name: 'Credentials',
@@ -67,8 +78,20 @@ export const authOptions: NextAuthOptions = {
         console.error('Error updating lastLoginAt:', error);
       }
     },
-    signOut: async () => {
-      // Additional cleanup if needed during sign out
+    async signOut({ token }) {
+      // Set lastLoginAt to null when user signs out
+      try {
+        await dbConnect();
+        if (token?.id) {
+          await User.findByIdAndUpdate(
+            token.id,
+            { lastLoginAt: null }
+          );
+          console.log(`[Auth] Updated lastLoginAt to null for user: ${token.id}`);
+        }
+      } catch (error) {
+        console.error('[Auth] Error updating lastLoginAt during signOut:', error);
+      }
     },
   },
   callbacks: {

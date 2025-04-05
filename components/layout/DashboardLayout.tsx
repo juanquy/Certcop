@@ -187,65 +187,16 @@ export default function DashboardLayout({ children, userName }: DashboardLayoutP
                         onClick={(e) => {
                           e.preventDefault();
                           
-                          // First clear client-side image cache and set logout flag
-                          if (typeof window !== 'undefined') {
+                          // Simplified logout process to avoid potential errors
+                          try {
                             // Set a flag in localStorage that we're logging out
                             localStorage.setItem('certcop_logout_time', Date.now().toString());
-                            sessionStorage.setItem('certcop_logging_out', 'true');
-                            
-                            // Force cache clearing
-                            if ('caches' in window) {
-                              caches.keys().then(cacheNames => {
-                                for (let name of cacheNames) {
-                                  console.log(`[Dashboard] Clearing cache: ${name}`);
-                                  caches.delete(name);
-                                }
-                              });
-                            }
-                            
-                            // If we have a service worker, tell it to clear the image cache
-                            try {
-                              if (typeof window.clearImageCacheViaSW === 'function') {
-                                try {
-                                  window.clearImageCacheViaSW();
-                                } catch (innerError) {
-                                  console.log('[DashboardLayout] Error in clearImageCacheViaSW function:', innerError);
-                                }
-                              }
-                            } catch (error) {
-                              console.log('[DashboardLayout] Error accessing service worker functions:', error);
-                            }
-                              
-                            // Always do basic cache clearing regardless of service worker status
-                            try {
-                              if ('caches' in window) {
-                                caches.keys().then(cacheNames => {
-                                  for (let name of cacheNames) {
-                                    console.log(`[DashboardLayout] Clearing cache: ${name}`);
-                                    caches.delete(name).catch(err => 
-                                      console.log(`[DashboardLayout] Error deleting cache ${name}:`, err)
-                                    );
-                                  }
-                                }).catch(err => 
-                                  console.log('[DashboardLayout] Error getting cache keys:', err)
-                                );
-                              }
-                            } catch (cacheError) {
-                              console.log('[DashboardLayout] Error accessing cache API:', cacheError);
-                            }
-                            
-                            // Dispatch an event for any listener
-                            window.postMessage(
-                              { action: 'userLogout', timestamp: Date.now() },
-                              window.location.origin
-                            );
+                          } catch (error) {
+                            console.log('[DashboardLayout] Error setting logout flag:', error);
                           }
                           
-                          // Wait a short time to make sure cache clearing is initiated
-                          setTimeout(() => {
-                            // Use NextAuth's signOut
-                            signOut({ callbackUrl: '/' });
-                          }, 300);
+                          // Use a simplified signout without callbackUrl to reduce navigation complexity
+                          signOut();
                         }}
                       >
                         Sign out

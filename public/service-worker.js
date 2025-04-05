@@ -191,6 +191,48 @@ self.addEventListener('fetch', event => {
     return;
   }
   
+  // Special handling for JavaScript files
+  if (requestUrl.pathname.endsWith('.js') || 
+      requestUrl.pathname.includes('/_next/static/chunks/') || 
+      requestUrl.pathname.includes('/_next/static/javascript/')) {
+    
+    console.log('[Service Worker] Handling JavaScript file:', requestUrl.pathname);
+    
+    event.respondWith(
+      fetch(event.request)
+        .then(response => {
+          // Clone the response to use it multiple times
+          const responseClone = response.clone();
+          
+          // Create a new response with proper content-type headers
+          return responseClone.blob()
+            .then(blob => {
+              const headers = new Headers(responseClone.headers);
+              
+              // Ensure the Content-Type header is set correctly
+              headers.set('Content-Type', 'application/javascript; charset=utf-8');
+              headers.set('X-Content-Type-Options', 'nosniff');
+              
+              // Return a new response with the correct Content-Type
+              return new Response(blob, {
+                status: responseClone.status,
+                statusText: responseClone.statusText,
+                headers: headers
+              });
+            })
+            .catch(error => {
+              console.error('[Service Worker] Error processing JS response:', error);
+              return response;
+            });
+        })
+        .catch(error => {
+          console.error('[Service Worker] Error fetching JS file:', error);
+          return caches.match(event.request);
+        })
+    );
+    return;
+  }
+  
   // Special handling for image files
   if (requestUrl.pathname.match(/\.(png|jpe?g|gif|svg|webp|bmp|ico)($|\?)/)) {
     event.respondWith(processImageRequest(event.request));

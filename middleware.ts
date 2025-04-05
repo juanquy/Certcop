@@ -71,29 +71,51 @@ export async function middleware(request: NextRequest) {
     console.log(`[Middleware] Allowing access to static resource or public API: ${path}`);
     
     // For image requests, add aggressive cache control headers
-    if (isImageRequest || path.endsWith('.css') || path.endsWith('.js')) {
+    if (isImageRequest || path.endsWith('.css') || path.endsWith('.js') || path.includes('_next/static/chunks/') || path.includes('_next/static/javascript/')) {
       const response = NextResponse.next();
+      
+      // Enhanced JavaScript detection with more patterns
+      const isJavaScriptFile = 
+        path.endsWith('.js') || 
+        path.includes('_next/static/chunks/') || 
+        path.includes('_next/static/javascript/') ||
+        path.includes('_next/static/development/') ||
+        path.includes('/webpack-') ||
+        path.includes('/chunks/') ||
+        path.includes('/_buildManifest.js') ||
+        path.includes('/_ssgManifest.js');
+        
+      // Set correct content type for all JavaScript files to avoid parsing errors
+      if (isJavaScriptFile) {
+        console.log(`[Middleware] Setting JavaScript content-type for: ${path}`);
+        response.headers.set('Content-Type', 'application/javascript; charset=utf-8');
+        response.headers.set('X-Content-Type-Options', 'nosniff');
+      }
       
       // Special handling for service worker files - allow caching but with short TTL
       if (path === '/service-worker.js' || path === '/register-sw.js') {
         // Service worker needs caching control but should be cached for a short time for proper operation
+        console.log(`[Middleware] Setting service worker headers for: ${path}`);
+        response.headers.set('Content-Type', 'application/javascript; charset=utf-8');
         response.headers.set('Cache-Control', 'public, max-age=60');
         response.headers.set('Service-Worker-Allowed', '/');
         response.headers.set('Access-Control-Allow-Origin', '*');
-        
-        // Set correct content type to avoid parsing errors
-        if (path === '/service-worker.js') {
-          response.headers.set('Content-Type', 'application/javascript; charset=utf-8');
-        } else if (path === '/register-sw.js') {
-          response.headers.set('Content-Type', 'application/javascript; charset=utf-8');
-        }
+        response.headers.set('X-Content-Type-Options', 'nosniff');
       } else if (path === '/clear-image-cache.js') {
         // Special handling for cache clearing script
+        console.log(`[Middleware] Setting cache-clear script headers for: ${path}`);
+        response.headers.set('Content-Type', 'application/javascript; charset=utf-8');
         response.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate, max-age=0');
         response.headers.set('Pragma', 'no-cache');
         response.headers.set('Expires', '0');
         response.headers.set('Access-Control-Allow-Origin', '*');
+        response.headers.set('X-Content-Type-Options', 'nosniff');
+      } else if (isJavaScriptFile) {
+        // Special handling for all other JavaScript files
+        console.log(`[Middleware] Setting Next.js JavaScript headers for: ${path}`);
         response.headers.set('Content-Type', 'application/javascript; charset=utf-8');
+        response.headers.set('Cache-Control', 'public, max-age=3600');
+        response.headers.set('X-Content-Type-Options', 'nosniff');
       } else {
         // Most aggressive cache control settings to prevent caching for other assets
         response.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate, max-age=0');

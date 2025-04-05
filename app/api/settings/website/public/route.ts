@@ -21,11 +21,41 @@ export async function GET() {
     console.log('[API] Returning hero image URL:', landingPageData.appearance?.heroImageUrl);
     console.log('[API] Returning logo URL:', landingPageData.appearance?.logoUrl);
     
+    // Get metadata for content hashes if available
+    const metadata = landingPageSettings?.metadata || new Map();
+    
+    // Process the data to include content hashes for images
+    // This creates a new structure with hash information for the client
+    const processedLandingPageData = JSON.parse(JSON.stringify(landingPageData));
+    
+    // Add content hashes to appearance settings if they exist
+    if (processedLandingPageData.appearance) {
+      // For logo image
+      if (processedLandingPageData.appearance.logoUrl) {
+        const logoHash = metadata.get('appearance.logoUrl_hash');
+        if (logoHash) {
+          processedLandingPageData.appearance.logoUrl_hash = logoHash;
+        }
+      }
+      
+      // For hero image
+      if (processedLandingPageData.appearance.heroImageUrl) {
+        const heroHash = metadata.get('appearance.heroImageUrl_hash');
+        if (heroHash) {
+          processedLandingPageData.appearance.heroImageUrl_hash = heroHash;
+        }
+      }
+    }
+    
     // Create response with enhanced cache control
     const response = NextResponse.json({
-      landingPage: landingPageData,
+      landingPage: processedLandingPageData,
       pricingPage: pricingSettings?.settings || defaultPricingSettings,
-      timestamp: Date.now() // Include timestamp for client-side cache busting
+      timestamp: Date.now(), // Include timestamp for client-side cache busting
+      contentHashes: {
+        logoUrl: metadata.get('appearance.logoUrl_hash') || '',
+        heroImageUrl: metadata.get('appearance.heroImageUrl_hash') || ''
+      }
     });
     
     // Add aggressive cache busting headers

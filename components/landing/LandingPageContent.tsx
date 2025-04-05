@@ -54,13 +54,36 @@ export default function LandingPageContent() {
     fetchSettings();
   }, []);
 
-  // Use multiple cache-busting techniques
+  // Load service worker registration scripts
+  useEffect(() => {
+    // Register the service worker scripts
+    const registerSW = document.createElement('script');
+    registerSW.src = '/register-sw.js';
+    registerSW.defer = true;
+    document.head.appendChild(registerSW);
+    
+    // Add clear-image-cache script
+    const clearCache = document.createElement('script');
+    clearCache.src = '/clear-image-cache.js';
+    clearCache.defer = true;
+    document.head.appendChild(clearCache);
+    
+    // Clean up on unmount
+    return () => {
+      document.head.removeChild(registerSW);
+      document.head.removeChild(clearCache);
+    };
+  }, []);
+  
+  // Use multiple cache-busting techniques with content hash for optimal image loading
   const timestamp = Date.now();
   const randomValue = Math.random().toString(36).substring(2, 10);
   
-  // Add full cache-busting to prevent browser from caching images
+  // Use content hash if available, fall back to timestamp and random value
   const dashboardImage = settings?.appearance?.heroImageUrl 
-    ? `${settings.appearance.heroImageUrl}?t=${timestamp}&r=${randomValue}` 
+    ? (settings.appearance.heroImageUrl_hash
+        ? `${settings.appearance.heroImageUrl}?v=${settings.appearance.heroImageUrl_hash}` 
+        : `${settings.appearance.heroImageUrl}?t=${timestamp}&r=${randomValue}`)
     : '/images/dashboard.png';
 
   return (
@@ -73,7 +96,9 @@ export default function LandingPageContent() {
               <div className="flex-shrink-0 flex items-center">
                 <img 
                   src={settings?.appearance?.logoUrl 
-                    ? `${settings.appearance.logoUrl}?t=${timestamp}&r=${randomValue}` 
+                    ? (settings.appearance.logoUrl_hash
+                        ? `${settings.appearance.logoUrl}?v=${settings.appearance.logoUrl_hash}` 
+                        : `${settings.appearance.logoUrl}?t=${timestamp}&r=${randomValue}`)
                     : "/images/ssl-certificate.png"} 
                   alt="CertCop" 
                   className="h-10 w-auto"
@@ -81,7 +106,9 @@ export default function LandingPageContent() {
                     console.error('Error loading logo image:', e);
                     e.currentTarget.src = '/images/ssl-certificate.png';
                   }}
-                  key={`logo-${timestamp}`} // Force React to remount the component
+                  loading="eager"
+                  importance="high"
+                  key={`logo-${settings?.appearance?.logoUrl_hash || timestamp}`} // Force React to remount when hash changes
                 />
               </div>
             </div>

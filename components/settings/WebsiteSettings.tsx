@@ -241,7 +241,7 @@ export default function WebsiteSettings() {
     }));
   };
 
-  // Simplified file upload handler that avoids Image component issues
+  // Enhanced file upload handler with content-based hashing for optimal caching
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, fieldName: string) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -253,9 +253,13 @@ export default function WebsiteSettings() {
       const formData = new FormData();
       formData.append('file', file);
       
-      // Upload the file with cache-busting parameter
+      // Add the field name to help with tracking
+      formData.append('fieldName', fieldName);
+      
+      // Upload the file with cache-busting parameter and a unique request ID
       const timestamp = Date.now();
-      const response = await fetch(`/api/upload?t=${timestamp}`, {
+      const requestId = Math.random().toString(36).substring(2, 10);
+      const response = await fetch(`/api/upload?t=${timestamp}&rid=${requestId}`, {
         method: 'POST',
         body: formData
       });
@@ -266,16 +270,32 @@ export default function WebsiteSettings() {
       }
       
       const data = await response.json();
-      console.log(`Upload successful. File path: ${data.filePath}`);
+      console.log(`Upload successful. File details:`, data);
+      
+      // Use the versioned path which includes content hash for cache busting
+      const imagePath = data.versionedPath || data.filePath;
       
       // Update the state with the new file path
       setLandingPageSettings(prev => ({
         ...prev,
         appearance: {
           ...prev.appearance,
-          [fieldName]: data.filePath,
+          [fieldName]: data.filePath, // Store the clean path in the database
+          [`${fieldName}_hash`]: data.contentHash || '', // Store the content hash separately
         },
       }));
+      
+      // If the service worker is registered, tell it to clear image cache
+      if (window.clearImageCacheViaSW) {
+        window.clearImageCacheViaSW();
+      }
+      
+      // Force reload image previews with the new hash
+      const previewImages = document.querySelectorAll(`img[src*="${fieldName}"]`);
+      previewImages.forEach(img => {
+        // Use the versioned path directly
+        img.setAttribute('src', `${data.filePath}?v=${data.contentHash || timestamp}`);
+      });
       
       // Show a success message
       alert(`File "${file.name}" uploaded successfully!`);
@@ -663,13 +683,19 @@ export default function WebsiteSettings() {
                         {landingPageSettings.appearance.logoUrl ? (
                           <div className="relative w-full h-full">
                             <img 
-                              src={`${landingPageSettings.appearance.logoUrl}?t=${Date.now()}`} 
+                              src={`${landingPageSettings.appearance.logoUrl}${
+                                landingPageSettings.appearance.logoUrl_hash 
+                                  ? `?v=${landingPageSettings.appearance.logoUrl_hash}` 
+                                  : `?t=${Date.now()}`
+                              }`} 
                               alt="Logo preview" 
                               className="w-full h-full object-contain"
                               onError={(e) => {
                                 console.error('Error loading logo preview:', e);
                                 e.currentTarget.src = '/placeholder.png';
                               }}
+                              loading="eager"
+                              importance="high"
                             />
                           </div>
                         ) : (
@@ -702,13 +728,19 @@ export default function WebsiteSettings() {
                         {landingPageSettings.appearance.heroImageUrl ? (
                           <div className="relative w-full h-full">
                             <img 
-                              src={`${landingPageSettings.appearance.heroImageUrl}?t=${Date.now()}`}
+                              src={`${landingPageSettings.appearance.heroImageUrl}${
+                                landingPageSettings.appearance.heroImageUrl_hash 
+                                  ? `?v=${landingPageSettings.appearance.heroImageUrl_hash}` 
+                                  : `?t=${Date.now()}`
+                              }`}
                               alt="Hero image preview" 
                               className="w-full h-full object-cover"
                               onError={(e) => {
                                 console.error('Error loading hero image preview:', e);
                                 e.currentTarget.src = '/placeholder.png';
                               }}
+                              loading="eager"
+                              importance="high"
                             />
                           </div>
                         ) : (

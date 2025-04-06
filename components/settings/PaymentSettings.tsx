@@ -61,7 +61,24 @@ export default function PaymentSettings({ userRole }: { userRole: string }) {
         const data = await response.json();
         
         if (data.paypal) {
-          setPaypalSettings(data.paypal);
+          // Process PayPal settings with mode-specific credentials
+          const paypal = {...data.paypal};
+          
+          // If we have mode-specific credentials, use those for the current mode
+          if (paypal.credentials?.sandbox || paypal.credentials?.live) {
+            const currentMode = paypal.mode || 'sandbox';
+            const modeCredentials = paypal.credentials[currentMode] || {};
+            
+            // Update credentials for the current UI display
+            paypal.credentials = {
+              ...paypal.credentials,
+              clientId: modeCredentials.clientId || paypal.credentials.clientId || '',
+              clientSecret: modeCredentials.clientSecret || paypal.credentials.clientSecret || '',
+              webhookId: modeCredentials.webhookId || paypal.credentials.webhookId || '',
+            };
+          }
+          
+          setPaypalSettings(paypal);
         }
         
         if (data.stripe) {
@@ -212,9 +229,29 @@ export default function PaymentSettings({ userRole }: { userRole: string }) {
   const handlePaypalModeChange = (mode: string) => {
     if (!isEditable) return;
     setTestMessage(null); // Clear test message when mode changes
+    
+    // Determine the credentials to use for the selected mode
+    let modeCredentials = { clientId: '', clientSecret: '', webhookId: '' };
+    
+    // If we have mode-specific credentials stored, use those
+    if (paypalSettings.credentials?.[mode]) {
+      modeCredentials = {
+        clientId: paypalSettings.credentials[mode].clientId || '',
+        clientSecret: paypalSettings.credentials[mode].clientSecret || '',
+        webhookId: paypalSettings.credentials[mode].webhookId || ''
+      };
+    }
+    
+    // Update the payment settings with the selected mode and its credentials
     setPaypalSettings({
       ...paypalSettings,
-      mode: mode as 'sandbox' | 'live'
+      mode: mode as 'sandbox' | 'live',
+      credentials: {
+        ...paypalSettings.credentials,
+        clientId: modeCredentials.clientId,
+        clientSecret: modeCredentials.clientSecret,
+        webhookId: modeCredentials.webhookId
+      }
     });
   };
 
@@ -438,59 +475,202 @@ export default function PaymentSettings({ userRole }: { userRole: string }) {
                     <label htmlFor="paypal-webhook-id" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                       Webhook ID
                     </label>
-                    <input
-                      type="text"
-                      name="paypal-webhook-id"
-                      id="paypal-webhook-id"
-                      value={paypalSettings.credentials?.webhookId || ''}
-                      onChange={(e) => setPaypalSettings({ 
-                        ...paypalSettings, 
-                        credentials: { 
-                          ...paypalSettings.credentials, 
-                          webhookId: e.target.value 
-                        } 
-                      })}
-                      disabled={!isEditable}
-                      className="mt-1 focus:ring-blue-500 focus:border-blue-500 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                    />
+                    <div className="flex">
+                      <input
+                        type="text"
+                        name="paypal-webhook-id"
+                        id="paypal-webhook-id"
+                        value={paypalSettings.credentials?.webhookId || ''}
+                        onChange={(e) => setPaypalSettings({ 
+                          ...paypalSettings, 
+                          credentials: { 
+                            ...paypalSettings.credentials, 
+                            webhookId: e.target.value.trim() // Always trim the webhook ID to prevent whitespace issues
+                          } 
+                        })}
+                        disabled={!isEditable}
+                        className="mt-1 focus:ring-blue-500 focus:border-blue-500 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                        placeholder="Enter the Webhook ID from PayPal"
+                      />
+                      {isEditable && (
+                        <div className="flex">
+                          <a 
+                            href="/api/webhooks/paypal/verify" 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            className="mt-1 ml-2 inline-flex items-center px-3 py-2 border border-transparent shadow-sm text-sm leading-4 font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                            title="Verify webhook configuration"
+                          >
+                            Verify
+                          </a>
+                          
+                          <a 
+                            href="/api/webhooks/paypal/debug" 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            className="mt-1 ml-2 inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white dark:border-gray-600 dark:hover:bg-gray-600"
+                            title="Debug webhook configuration"
+                          >
+                            Debug
+                          </a>
+                          
+                          <button 
+                            type="button"
+                            onClick={() => handleTestPaypalConnection(true)}
+                            className="mt-1 ml-2 inline-flex items-center px-3 py-2 border border-yellow-300 shadow-sm text-sm font-medium rounded-md text-gray-800 bg-yellow-100 hover:bg-yellow-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500"
+                            title="Test PayPal credential retrieval"
+                          >
+                            Test Creds
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                      Be extremely careful with the Webhook ID format. It must match exactly what PayPal provides.
+                      IDs typically look like: <span className="font-mono">0JA166513A139622E</span> or <span className="font-mono">51D9834359425310W</span>
+                    </p>
                     <div className="mt-2 bg-gray-50 dark:bg-gray-700 p-3 rounded-md border border-gray-200 dark:border-gray-600">
                       <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                         PayPal Webhook Configuration
                       </h4>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
-                        To receive PayPal event notifications, set up a webhook in your PayPal Developer Dashboard:
+                        To receive PayPal event notifications, you need to set up a webhook:
                       </p>
-                      <ol className="list-decimal list-inside text-xs text-gray-500 dark:text-gray-400 space-y-1 ml-1">
-                        <li>Go to the <a href="https://developer.paypal.com/dashboard/applications/live" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-800 dark:text-blue-400">PayPal Developer Dashboard</a></li>
-                        <li>Select your app and go to "Webhooks" section</li>
-                        <li>Add a new webhook with the following URL:</li>
-                      </ol>
-                      <div className="mt-2 flex items-center">
-                        <code className="text-xs bg-gray-100 dark:bg-gray-800 p-2 rounded font-mono flex-grow truncate">
-                          {typeof window !== 'undefined' ? `${window.location.origin}/api/webhooks/paypal` : 'https://yourdomain.com/api/webhooks/paypal'}
-                        </code>
+                      
+                      <div className="mt-2 mb-4">
+                        <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Option 1: Automatic Setup (Recommended)</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+                          Let CertCop create the webhook automatically in your PayPal account:
+                        </p>
                         <button
                           type="button"
-                          onClick={() => {
-                            const url = typeof window !== 'undefined' 
-                              ? `${window.location.origin}/api/webhooks/paypal` 
-                              : 'https://yourdomain.com/api/webhooks/paypal';
-                            navigator.clipboard.writeText(url);
+                          onClick={async () => {
+                            if (!isEditable) return;
+                            
+                            try {
+                              setIsTesting(true);
+                              setSaveMessage({
+                                type: 'info',
+                                text: 'Creating webhook in PayPal...'
+                              });
+                              
+                              const response = await fetch('/api/webhooks/paypal/create', {
+                                method: 'POST',
+                                headers: {
+                                  'Content-Type': 'application/json'
+                                }
+                              });
+                              
+                              const data = await response.json();
+                              console.log("Webhook creation response:", data);
+                              
+                              if (response.ok && data.success) {
+                                // Update the webhook ID in our local state
+                                setPaypalSettings({
+                                  ...paypalSettings,
+                                  credentials: {
+                                    ...paypalSettings.credentials,
+                                    webhookId: data.webhook_id
+                                  }
+                                });
+                                
+                                setSaveMessage({
+                                  type: 'success',
+                                  text: `Webhook ${data.action === 'created' ? 'created' : 'updated'} successfully! The Webhook ID has been automatically filled in.`
+                                });
+                                
+                                // Save the settings automatically
+                                await handleSaveSettings(true);
+                              } else {
+                                setSaveMessage({
+                                  type: 'error',
+                                  text: data.error || 'Failed to create webhook. Try manual setup instead.'
+                                });
+                                
+                                // If there's detailed error information, show it
+                                if (data.details) {
+                                  console.error("Webhook creation error details:", data.details);
+                                  if (data.details.name === 'INVALID_RESOURCE_ID') {
+                                    setSaveMessage({
+                                      type: 'error',
+                                      text: `Invalid webhook configuration. PayPal API error: ${data.details.message}`
+                                    });
+                                  } else if (data.details.name === 'PERMISSION_DENIED') {
+                                    setSaveMessage({
+                                      type: 'error',
+                                      text: 'Permission denied by PayPal. Make sure your API credentials have webhook management permissions.'
+                                    });
+                                  }
+                                }
+                              }
+                            } catch (error) {
+                              console.error('Error creating webhook:', error);
+                              setSaveMessage({
+                                type: 'error',
+                                text: 'Failed to create webhook. Try manual setup instead.'
+                              });
+                            } finally {
+                              setIsTesting(false);
+                            }
                           }}
-                          className="ml-2 p-1 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
-                          title="Copy to clipboard"
+                          disabled={isSaving || isTesting || !paypalSettings.credentials?.clientId || !paypalSettings.credentials?.clientSecret}
+                          className="inline-flex items-center px-3 py-2 border border-transparent shadow-sm text-sm leading-4 font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
                         >
-                          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
-                          </svg>
+                          {isTesting ? (
+                            <>
+                              <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                              </svg>
+                              Creating...
+                            </>
+                          ) : "Create/Update Webhook Automatically"}
                         </button>
                       </div>
-                      <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                        Subscribe to these event types: <span className="font-mono text-xs">PAYMENT.SALE.COMPLETED</span>, <span className="font-mono text-xs">PAYMENT.SUBSCRIPTION.CREATED</span>, <span className="font-mono text-xs">BILLING.SUBSCRIPTION.CANCELLED</span>
-                      </p>
-                      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                        After creating the webhook, copy the Webhook ID provided by PayPal and paste it in the field above.
-                      </p>
+                      
+                      <div className="mt-4">
+                        <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Option 2: Manual Setup</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+                          Set up the webhook manually in the PayPal Developer Dashboard:
+                        </p>
+                        <ol className="list-decimal list-inside text-xs text-gray-500 dark:text-gray-400 space-y-1 ml-1">
+                          <li>Go to the <a href="https://developer.paypal.com/dashboard/applications/live" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-800 dark:text-blue-400">PayPal Developer Dashboard</a></li>
+                          <li>Select your app and go to "Webhooks" section</li>
+                          <li>Add a new webhook with the following URL:</li>
+                        </ol>
+                        <div className="mt-2 flex items-center">
+                          <code className="text-xs bg-gray-100 dark:bg-gray-800 p-2 rounded font-mono flex-grow truncate">
+                            {process.env.NODE_ENV === 'production' 
+                              ? 'https://certcop.freshbeats.ai/api/webhooks/paypal'
+                              : (typeof window !== 'undefined' 
+                                  ? `${window.location.origin}/api/webhooks/paypal` 
+                                  : 'http://localhost:3000/api/webhooks/paypal')}
+                          </code>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const url = process.env.NODE_ENV === 'production'
+                                ? 'https://certcop.freshbeats.ai/api/webhooks/paypal'
+                                : (typeof window !== 'undefined' 
+                                    ? `${window.location.origin}/api/webhooks/paypal` 
+                                    : 'http://localhost:3000/api/webhooks/paypal');
+                              navigator.clipboard.writeText(url);
+                            }}
+                            className="ml-2 p-1 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+                            title="Copy to clipboard"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                            </svg>
+                          </button>
+                        </div>
+                        <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                          Subscribe to these event types: <span className="font-mono text-xs">PAYMENT.SALE.COMPLETED</span>, <span className="font-mono text-xs">PAYMENT.SUBSCRIPTION.CREATED</span>, <span className="font-mono text-xs">BILLING.SUBSCRIPTION.CANCELLED</span>
+                        </p>
+                        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                          After creating the webhook, copy the Webhook ID provided by PayPal and paste it in the field above.
+                        </p>
+                      </div>
                       <div className="mt-2 text-xs">
                         <details>
                           <summary className="cursor-pointer text-blue-600 hover:text-blue-800 dark:text-blue-400">
@@ -501,7 +681,7 @@ export default function PaymentSettings({ userRole }: { userRole: string }) {
                             <ol className="list-decimal list-inside space-y-1 text-gray-600 dark:text-gray-300">
                               <li>Verify you're using the correct ID from the PayPal Developer Dashboard</li>
                               <li>Check that the webhook was created in the correct environment (sandbox vs production)</li>
-                              <li>Ensure the webhook URL is exactly <code className="bg-gray-200 dark:bg-gray-700 px-1 rounded">https://certcop.freshbeats.ai/api/webhooks/paypal</code></li>
+                              <li>Ensure the webhook URL is exactly <code className="bg-gray-200 dark:bg-gray-700 px-1 rounded">https://certcop.freshbeats.ai/api/webhooks/paypal</code> in production, or your development URL in test environments</li>
                               <li>To debug webhooks: <a 
                                 href="/api/webhooks/paypal/debug" 
                                 target="_blank" 

@@ -133,12 +133,13 @@ function shouldCacheApiResponse(url) {
 function processImageRequest(request) {
   const url = new URL(request.url);
   
-  // Special handling for uploaded images - always bypass cache
+  // Special handling for uploaded images - always bypass cache and use network
   if (url.pathname.includes('/uploads/')) {
-    // Add timestamp to ensure fresh fetch
+    // Add timestamp parameter to bust any existing cache
     url.searchParams.set('sw-fetched', Date.now());
+    url.searchParams.set('nocache', 'true');
     
-    // Create a new request with the modified URL
+    // Create a new request with the modified URL and cache bypass
     const modifiedRequest = new Request(url.toString(), {
       method: request.method,
       headers: request.headers,
@@ -148,12 +149,13 @@ function processImageRequest(request) {
       cache: 'no-store'
     });
     
-    return fetch(modifiedRequest).then(response => {
-      // Clone the response
-      const clonedResponse = response.clone();
-      
-      // Don't cache uploads directory responses
-      return clonedResponse;
+    return fetch(modifiedRequest, { cache: 'no-store' }).then(response => {
+      // Return the response directly without caching
+      return response;
+    }).catch(error => {
+      console.error('[Service Worker] Error fetching uploaded image:', error);
+      // If network fetch fails, try the cache as last resort
+      return caches.match(request);
     });
   }
   

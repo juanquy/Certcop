@@ -54,8 +54,13 @@ export async function GET(
         fileName = 'certcop-agent-linux-amd64';
     }
     
-    // Get the file path
-    const filePath = path.join(process.cwd(), 'public', 'agents', fileName);
+    // Get the file path - first try the direct agents directory, then fallback to public/agents
+    let filePath = path.join(process.cwd(), 'agent', 'installer', platform.split('-')[0], fileName);
+    
+    // If file doesn't exist in the primary path, fall back to public/agents
+    if (!fs.existsSync(filePath)) {
+      filePath = path.join(process.cwd(), 'public', 'agents', fileName);
+    }
     
     // Check if the file exists
     if (!fs.existsSync(filePath)) {

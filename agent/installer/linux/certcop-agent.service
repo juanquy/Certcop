@@ -1,0 +1,24 @@
+[Unit]
+Description=CertCop Agent - Certificate Discovery and Monitoring
+After=network.target
+
+[Service]
+Type=simple
+User=certcop
+Group=certcop
+ExecStart=/opt/certcop/bin/certcop-agent --config /etc/certcop/agent-config.json
+Restart=on-failure
+RestartSec=10
+WorkingDirectory=/opt/certcop
+StandardOutput=append:/var/log/certcop/certcop-agent.log
+StandardError=append:/var/log/certcop/certcop-agent.log
+
+# Security hardening
+ProtectSystem=full
+PrivateTmp=true
+NoNewPrivileges=true
+ReadWritePaths=/var/log/certcop
+ReadOnlyPaths=/etc/certcop
+
+[Install]
+WantedBy=multi-user.target

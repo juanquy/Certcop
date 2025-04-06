@@ -70,7 +70,8 @@ var (
 	apiKey     = flag.String("apikey", "", "API key for authentication with CertCop server")
 	serverURL  = flag.String("server", "", "CertCop server URL")
 	agentName  = flag.String("name", "", "Name of this agent")
-	version    = "1.0.0" // Agent version
+	uninstall  = flag.Bool("uninstall", false, "Uninstall the agent including service and configuration")
+	version    = "1.1.0" // Agent version
 )
 
 // Update related types
@@ -85,10 +86,29 @@ type UpdateInfo struct {
 func main() {
 	flag.Parse()
 
+	// Handle uninstall request
+	if *uninstall {
+		log.Println("Uninstalling CertCop Agent...")
+		err := uninstallAgent()
+		if err != nil {
+			log.Fatalf("Error during uninstallation: %v", err)
+		}
+		log.Println("Uninstallation completed successfully.")
+		return
+	}
+
 	log.Println("Starting CertCop Agent v" + version)
 
 	// Set up logging
 	setupLogging()
+
+	// On Windows, potentially show the UI if configuration is needed
+	if runtime.GOOS == "windows" {
+		uiShown := launchWindowsUI()
+		if uiShown {
+			log.Println("Agent configured through UI, continuing with execution")
+		}
+	}
 
 	// Load configuration
 	config, err := loadConfig(*configPath)
@@ -548,6 +568,9 @@ func registerAgent(config *Config) (string, error) {
 	if result.AgentID == "" {
 		return "", fmt.Errorf("server did not return agent ID: %s", result.Message)
 	}
+
+	// Save the agent ID to a file for later use (including uninstallation)
+	saveAgentID(result.AgentID)
 
 	return result.AgentID, nil
 }

@@ -13,17 +13,46 @@ export async function GET(
     const { platform } = params;
     
     // Validate the platform
-    if (!['linux-amd64', 'windows-amd64'].includes(platform)) {
+    const validPlatforms = [
+      'linux-amd64', 
+      'windows-amd64', 
+      'windows-installer',
+      'linux-installer',
+      'linux-deb',
+      'linux-rpm'
+    ];
+    
+    if (!validPlatforms.includes(platform)) {
       return NextResponse.json(
-        { error: 'Invalid platform. Supported platforms: linux-amd64, windows-amd64' },
+        { error: `Invalid platform. Supported platforms: ${validPlatforms.join(', ')}` },
         { status: 400 }
       );
     }
     
     // Map platform to file name
-    const fileName = platform === 'windows-amd64' 
-      ? 'certcop-agent-windows-amd64.exe' 
-      : 'certcop-agent-linux-amd64';
+    let fileName;
+    switch (platform) {
+      case 'windows-amd64':
+        fileName = 'certcop-agent-windows-amd64.exe';
+        break;
+      case 'linux-amd64':
+        fileName = 'certcop-agent-linux-amd64';
+        break;
+      case 'windows-installer':
+        fileName = 'certcop-agent-setup.exe';
+        break;
+      case 'linux-installer':
+        fileName = 'certcop-agent-linux-installer.sh';
+        break;
+      case 'linux-deb':
+        fileName = 'certcop-agent_1.1.0_amd64.deb';
+        break;
+      case 'linux-rpm':
+        fileName = 'certcop-agent-1.1.0-1.x86_64.rpm';
+        break;
+      default:
+        fileName = 'certcop-agent-linux-amd64';
+    }
     
     // Get the file path
     const filePath = path.join(process.cwd(), 'public', 'agents', fileName);
@@ -40,9 +69,25 @@ export async function GET(
     const fileBuffer = fs.readFileSync(filePath);
     
     // Set the content type based on the platform
-    const contentType = platform === 'windows-amd64' 
-      ? 'application/vnd.microsoft.portable-executable' 
-      : 'application/octet-stream';
+    let contentType = 'application/octet-stream';
+    
+    switch (platform) {
+      case 'windows-amd64':
+      case 'windows-installer':
+        contentType = 'application/vnd.microsoft.portable-executable';
+        break;
+      case 'linux-deb':
+        contentType = 'application/vnd.debian.binary-package';
+        break;
+      case 'linux-rpm':
+        contentType = 'application/x-rpm';
+        break;
+      case 'linux-installer':
+        contentType = 'application/x-sh';
+        break;
+      default:
+        contentType = 'application/octet-stream';
+    }
     
     // Set content disposition to force download
     const contentDisposition = `attachment; filename="${fileName}"`;

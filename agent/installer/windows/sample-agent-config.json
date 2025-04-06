@@ -1,0 +1,15 @@
+{
+  "serverUrl": "https://certcop.freshbest.ai",
+  "apiKey": "YOUR_API_KEY_HERE",
+  "agentName": "windows-agent",
+  "scanInterval": 60,
+  "discoveryPaths": [
+    "localhost",
+    "192.168.1.0/24"
+  ],
+  "scanPorts": [443, 8443, 4443],
+  "logLevel": "info",
+  "autoUpdate": true,
+  "updateChannel": "stable",
+  "proxyUrl": ""
+}

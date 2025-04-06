@@ -10,11 +10,11 @@ BUILD_DIR="./build"
 mkdir -p $BUILD_DIR
 
 # Set version
-VERSION="1.0.0"
+VERSION="1.1.0"
 
 # Build for Linux (64-bit)
 echo "Building Linux amd64 binary..."
-GOOS=linux GOARCH=amd64 go build -ldflags="-X main.version=$VERSION" -o $BUILD_DIR/certcop-agent-linux-amd64 main.go
+GOOS=linux GOARCH=amd64 go build -ldflags="-X main.version=$VERSION" -o $BUILD_DIR/certcop-agent-linux-amd64 main.go dummy-ui.go uninstall.go
 
 if [ $? -eq 0 ]; then
     echo "✓ Linux build successful: $BUILD_DIR/certcop-agent-linux-amd64"
@@ -25,7 +25,7 @@ fi
 
 # Build for Windows (64-bit)
 echo "Building Windows amd64 binary..."
-GOOS=windows GOARCH=amd64 go build -ldflags="-X main.version=$VERSION" -o $BUILD_DIR/certcop-agent-windows-amd64.exe main.go
+GOOS=windows GOARCH=amd64 go build -ldflags="-X main.version=$VERSION" -o $BUILD_DIR/certcop-agent-windows-amd64.exe main.go windows-ui.go uninstall.go
 
 if [ $? -eq 0 ]; then
     echo "✓ Windows build successful: $BUILD_DIR/certcop-agent-windows-amd64.exe"

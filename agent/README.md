@@ -8,6 +8,8 @@ The CertCop Agent is a lightweight Go application that discovers and monitors SS
 - Secure communication with the CertCop server
 - Periodic certificate scanning and reporting
 - Cross-platform support (Linux, Windows, macOS)
+- Windows GUI for easy configuration
+- Automatic server detection on local networks
 - Low resource utilization
 
 ## Building the Agent
@@ -16,6 +18,7 @@ The CertCop Agent is a lightweight Go application that discovers and monitors SS
 
 - Go 1.18 or higher
 - Internet connection (for downloading dependencies)
+- For Windows UI: golang.org/x/sys/windows package
 
 ### Build Instructions
 
@@ -102,15 +105,55 @@ sudo systemctl enable certcop-agent
 sudo systemctl start certcop-agent
 ```
 
+### Windows UI
+
+The Windows version of the CertCop Agent includes a graphical user interface for configuration. This UI appears automatically when:
+
+1. The agent is not configured (no valid agent-config.json or missing API key)
+2. No command-line configuration parameters are provided
+3. The agent is running on Windows
+
+#### UI Features:
+
+- Auto-detection of CertCop server on local network
+- Form for entering API key and server URL
+- Configuration saving
+- One-click agent starting
+
+To use the agent with the UI, simply run the agent without parameters:
+
+```
+certcop-agent-windows-amd64.exe
+```
+
+The configuration window will appear, allowing you to:
+- Enter your API key
+- Select or modify the server URL (auto-detected when possible)
+- Save the configuration for future use
+- Start the agent directly
+
+![CertCop Agent Windows UI](./docs/agent-windows-ui.png)
+*Note: Screenshot will be available once the UI is built and tested*
+
 ### Windows Service
 
-Use [nssm](https://nssm.cc/) to create a Windows service:
+To set up the CertCop Agent as a Windows service, you can:
 
-```
-nssm install CertCopAgent c:\path\to\certcop-agent-windows-amd64.exe
-nssm set CertCopAgent AppParameters --config c:\path\to\agent-config.json
-nssm start CertCopAgent
-```
+1. First run the agent normally to use the UI for initial configuration:
+   ```
+   certcop-agent-windows-amd64.exe
+   ```
+
+2. Configure the agent through the UI and click "Save Configuration" to create the agent-config.json file
+
+3. Use [nssm](https://nssm.cc/) to create a Windows service pointing to the configured agent:
+   ```
+   nssm install CertCopAgent c:\path\to\certcop-agent-windows-amd64.exe
+   nssm set CertCopAgent AppParameters --config c:\path\to\agent-config.json
+   nssm start CertCopAgent
+   ```
+
+This approach ensures your service uses the properly configured settings from the UI.
 
 ## Troubleshooting
 

@@ -11,6 +11,7 @@ CertCop is a comprehensive certificate management and monitoring solution design
 - **Multi-server Support**: Monitor certificates across multiple environments
 - **User Management**: Role-based access control for team collaboration
 - **Agent-Based Scanning**: Deploy agents on servers to automatically discover certificates
+- **Windows Agent UI**: Graphical interface for Windows agent configuration and deployment
 - **Subscription Plans**: Multiple tiers with different resource limits and features
 - **Light/Dark Mode**: Customizable user interface theme
 - **Visitor Analytics**: Track site traffic and user engagement in real-time (SuperAdmin)
@@ -173,29 +174,45 @@ The development server provides:
 
 ### Agent Setup
 
-CertCop agents can be deployed on remote servers to discover and monitor certificates:
+CertCop agents can be deployed on remote servers to discover and monitor certificates using our new streamlined installers:
 
-1. Download the appropriate agent binary from the "Agent Releases" page:
-   - Linux (64-bit): `certcop-agent-linux-amd64`
-   - Windows (64-bit): `certcop-agent-windows-amd64.exe`
+1. **Download the installer** from the "Agent Releases" page:
+   - Windows: `certcop-agent-setup.exe` (installs Windows agent with graphical UI)
+   - Linux (DEB): `certcop-agent_1.1.0_amd64.deb` (for Debian/Ubuntu)
+   - Linux (RPM): `certcop-agent-1.1.0-1.x86_64.rpm` (for RHEL/CentOS/Fedora)
+   - Linux (universal): `certcop-agent-linux-installer.sh` (works on most distributions)
 
-2. Get your API key from the "Agents > Downloads" page in the CertCop dashboard.
+2. **Get your API key** from the "Agents > Downloads" page in the CertCop dashboard.
 
-3. Install the agent:
+3. **Install the agent**:
+
    ```bash
-   # Linux
-   chmod +x certcop-agent-linux-amd64
-   sudo ./certcop-agent-linux-amd64 --configure --api-key YOUR_API_KEY --server-url http://your-server-ip:3000
-   sudo ./certcop-agent-linux-amd64 --install-service
+   # Windows
+   # Just run the installer and follow the wizard - it handles everything!
+   # - Server auto-detection
+   # - API key configuration via GUI
+   # - Service installation
+   
+   # Linux with installer script
+   chmod +x certcop-agent-linux-installer.sh
+   sudo ./certcop-agent-linux-installer.sh --api-key YOUR_API_KEY --auto-start
+   
+   # Debian/Ubuntu
+   sudo apt install ./certcop-agent_1.1.0_amd64.deb
+   sudo nano /etc/certcop/agent-config.json  # Update API key
    sudo systemctl start certcop-agent
    
-   # Windows (run as Administrator)
-   certcop-agent-windows-amd64.exe --configure --api-key YOUR_API_KEY --server-url http://your-server-ip:3000
-   certcop-agent-windows-amd64.exe --install-service
-   sc start CertCopAgent
+   # RHEL/CentOS/Fedora
+   sudo rpm -i certcop-agent-1.1.0-1.x86_64.rpm
+   sudo nano /etc/certcop/agent-config.json  # Update API key
+   sudo systemctl start certcop-agent
    ```
 
-4. Once installed, agents will automatically scan for certificates and report back to the CertCop dashboard.
+4. **Server Auto-Discovery**: All agents now automatically detect your CertCop server on both cloud and local networks.
+
+5. Once installed, agents will automatically scan for certificates and report back to the CertCop dashboard.
+
+For detailed agent installation instructions, see [Agent Installers Guide](./docs/AGENT_INSTALLERS.md).
 
 ## Subscription Plans
 
@@ -279,6 +296,8 @@ For complete details, see [Navigation Documentation](./docs/NAVIGATION.md).
 - [User Roles and Plans](./docs/USER_ROLES_AND_PLANS.md)
 - [API Key Management](./docs/API_KEYS.md)
 - [Network Scanning](./docs/NETWORK_SCANNING.md)
+- [Windows Agent Configuration](./docs/WINDOWS_AGENT.md)
+- [Agent Installers Guide](./docs/AGENT_INSTALLERS.md)
 - [Migration Guide](./MIGRATION.md)
 - [Portable Deployment](./PORTABLE_DEPLOYMENT.md)
 - [Update History](./UPDATES.md)

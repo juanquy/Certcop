@@ -72,21 +72,16 @@ const ApiKeyManager: React.FC<ApiKeyManagerProps> = ({ userRole }) => {
     fetchApiKey();
   }, []);
 
-  // Apply a greyed-out style for admins
-  const containerClassName = isAdmin 
-    ? "bg-white dark:bg-gray-800 shadow overflow-hidden sm:rounded-lg mb-6 opacity-70"
-    : "bg-white dark:bg-gray-800 shadow overflow-hidden sm:rounded-lg mb-6";
+  // Always render the API key manager, even for admin users
 
   return (
-    <div className={containerClassName}>
+    <div className="bg-white dark:bg-gray-800 shadow overflow-hidden sm:rounded-lg mb-6">
       <div className="px-4 py-5 border-b border-gray-200 dark:border-gray-700 sm:px-6">
         <h3 className="text-lg leading-6 font-medium text-gray-900 dark:text-white">
-          API Key
+          Your API Key
         </h3>
         <p className="mt-1 max-w-2xl text-sm text-gray-500 dark:text-gray-400">
-          {isAdmin ? 
-            "For regular users. As an admin, you should use the Admin Global API Key below." :
-            "Use this key to authenticate your agents when connecting to the CertCop server."}
+          Use this key to authenticate your agents when connecting to the CertCop server.
         </p>
       </div>
       <div className="px-4 py-5 sm:p-6">

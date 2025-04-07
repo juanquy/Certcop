@@ -102,6 +102,35 @@ export async function POST(req: NextRequest) {
     // Update SMTP settings
     await AppSetting.updateByCategory('smtp', smtpConfig, session.user.id);
 
+    // If using sendmail or postfix, verify that the binary exists
+    if (smtpConfig.method === 'sendmail' || smtpConfig.method === 'postfix') {
+      try {
+        const { execSync } = require('child_process');
+        const path = smtpConfig.method === 'sendmail' 
+          ? smtpConfig.sendmailPath || '/usr/sbin/sendmail'
+          : smtpConfig.postfixPath || '/usr/sbin/sendmail';
+        
+        // Check if binary exists and is executable
+        const checkResult = execSync(`ls -la ${path}`).toString();
+        console.log(`Binary check result for ${path}:`, checkResult);
+        
+        // Try a basic sendmail command to verify installation
+        if (smtpConfig.method === 'sendmail') {
+          try {
+            // Just check if sendmail -bV works (print version)
+            execSync(`${path} -bV`);
+            console.log("Sendmail version command succeeded");
+          } catch (cmdError) {
+            console.warn("Sendmail version command failed, but binary exists:", cmdError.message);
+            // We'll still accept this since some sendmail implementations might not support -bV
+          }
+        }
+      } catch (error) {
+        console.error(`Error verifying ${smtpConfig.method} binary:`, error.message);
+        // We won't fail the request, but we'll log the issue
+      }
+    }
+
     return NextResponse.json({
       message: 'SMTP settings updated successfully',
     });

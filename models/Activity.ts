@@ -18,7 +18,7 @@ const ActivitySchema = new Schema<IActivity>({
     required: [true, 'Activity type is required'],
     enum: ['certificate_added', 'certificate_updated', 'certificate_expired', 'certificate_expiring', 
            'certificate_deleted', 'scan_completed', 'agent_deployed', 'agent_updated', 'agent_removed',
-           'user_login', 'user_added', 'user_updated', 'user_removed', 'system_event'],
+           'user_login', 'user_added', 'user_updated', 'user_removed', 'system_event', 'email_message'],
     trim: true,
   },
   message: {
@@ -38,10 +38,15 @@ const ActivitySchema = new Schema<IActivity>({
     type: String,
     enum: ['Certificate', 'User', 'Agent', 'AppSetting'],
   },
+  metadata: {
+    type: Map,
+    of: String,
+    default: new Map(),
+  },
   userId: {
     type: Schema.Types.ObjectId,
     ref: 'User',
-    required: [true, 'User ID is required'],
+    required: false,
   },
   organizationId: {
     type: Schema.Types.ObjectId,

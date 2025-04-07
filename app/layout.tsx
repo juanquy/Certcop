@@ -18,7 +18,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" suppressHydrationWarning className="dark">
       <head>
         <meta name="Cache-Control" content="no-cache, no-store, must-revalidate" />
         <meta name="Pragma" content="no-cache" />
@@ -31,37 +31,44 @@ export default function RootLayout({
             (function() {
               // Apply dark mode immediately to prevent flash
               document.documentElement.classList.add('dark');
-              document.body.classList.add('dark:bg-gray-900');
-              
-              // Default to dark theme unless explicitly set to light
-              const savedTheme = localStorage.getItem('theme');
-              if (savedTheme === 'light') {
-                document.documentElement.classList.remove('dark');
-                document.body.classList.remove('dark:bg-gray-900');
+              if (typeof document.body !== 'undefined') {
+                document.body.classList.add('dark:bg-gray-900');
               }
               
-              // Add listener for logout events to clear caches
-              window.addEventListener('beforeunload', function(e) {
-                if (window.location.pathname.includes('/auth/logout')) {
-                  // Clear caches on logout
-                  if ('caches' in window) {
-                    caches.keys().then(function(names) {
-                      for (let name of names) {
-                        caches.delete(name);
-                      }
-                    });
-                  }
-                  
-                  // Clear storage
-                  localStorage.removeItem('certcop_image_timestamp');
-                  sessionStorage.setItem('certcop_logging_out', 'true');
+              // Default to dark theme unless explicitly set to light
+              try {
+                const savedTheme = localStorage.getItem('theme');
+                if (savedTheme === 'light') {
+                  document.documentElement.classList.remove('dark');
+                  document.body.classList.remove('dark:bg-gray-900');
                 }
-              });
+                
+                // Add listener for logout events to clear caches
+                window.addEventListener('beforeunload', function(e) {
+                  if (window.location.pathname.includes('/auth/logout')) {
+                    // Clear caches on logout
+                    if ('caches' in window) {
+                      caches.keys().then(function(names) {
+                        for (let name of names) {
+                          caches.delete(name);
+                        }
+                      });
+                    }
+                    
+                    // Clear storage
+                    localStorage.removeItem('certcop_image_timestamp');
+                    sessionStorage.setItem('certcop_logging_out', 'true');
+                  }
+                });
+              } catch (e) {
+                // Ignore localStorage errors during SSR
+                console.log('Theme initialization error (safe to ignore):', e);
+              }
             })();
           `
         }} />
       </head>
-      <body className={`${inter.className} dark:bg-gray-900`}>
+      <body className={`${inter.className} dark:bg-gray-900`} suppressHydrationWarning>
         <SessionProvider>
           <ThemeProvider>
             <Toaster position="bottom-right" />

@@ -72,39 +72,17 @@ function registerServiceWorker() {
   }
 }
 
-// Function to show update notification
+// Function to show update notification (disabled in dev mode)
 function showUpdateNotification(registration) {
-  // Create a notification element
-  const notification = document.createElement('div');
-  notification.className = 'fixed bottom-4 right-4 bg-blue-600 text-white p-4 rounded-md shadow-lg z-50';
-  notification.innerHTML = `
-    <div class="flex items-center justify-between">
-      <div class="mr-4">
-        <p class="font-medium">New update available</p>
-        <p class="text-sm">Refresh to apply the latest changes</p>
-      </div>
-      <button class="bg-white text-blue-600 px-3 py-1 rounded-md hover:bg-blue-100" id="sw-update-button">
-        Update
-      </button>
-    </div>
-  `;
+  // Silent update handling for dev environment
+  console.log('[CertCop] New ServiceWorker update available - auto applying without notification');
   
-  // Add to the document
-  document.body.appendChild(notification);
+  // Automatically apply the update without showing notification
+  if (registration.waiting) {
+    registration.waiting.postMessage({ action: 'skipWaiting' });
+  }
   
-  // Add click event to the update button
-  document.getElementById('sw-update-button').addEventListener('click', () => {
-    // Skip waiting and reload the page
-    if (registration.waiting) {
-      registration.waiting.postMessage({ action: 'skipWaiting' });
-    }
-    
-    // Remove the notification
-    notification.remove();
-    
-    // Reload the page
-    window.location.reload();
-  });
+  // No visual notification is shown to the user
 }
 
 // Function to clear the image cache with multiple fallbacks and error handling

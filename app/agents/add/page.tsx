@@ -28,7 +28,11 @@ export default async function AddAgentPage() {
   }
   
   const apiKey = user.apiKey;
-  const serverUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+  // Ensure the server URL always has a protocol
+  let serverUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+  if (!serverUrl.startsWith('http://') && !serverUrl.startsWith('https://')) {
+    serverUrl = `https://${serverUrl}`;
+  }
   const userName = session.user.name || 'User';
   
   return (
@@ -73,37 +77,52 @@ export default async function AddAgentPage() {
                 Use your unique API key to configure the agent. Keep this key secure - it allows the agent to authenticate with your CertCop account.
               </p>
               <div className="bg-gray-100 dark:bg-gray-700 p-4 rounded-md flex items-center mb-4">
-                <code className="text-sm font-mono break-all text-gray-800 dark:text-gray-200 flex-grow">
+                <code id="apiKeyValue" className="text-sm font-mono break-all text-gray-800 dark:text-gray-200 flex-grow select-all">
                   {apiKey}
                 </code>
-                <button 
-                  onClick={() => {
-                    navigator.clipboard.writeText(apiKey);
-                    // You would typically add a toast notification here
-                  }}
-                  className="ml-2 p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-                  title="Copy to clipboard"
-                >
-                  <svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                    <path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" />
-                    <path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z" />
-                  </svg>
-                </button>
+                <span className="ml-2 text-sm text-gray-500">Select & copy this key</span>
               </div>
+              <p className="text-xs text-gray-500 italic">Note: Click the key above to select it, then press Ctrl+C or Cmd+C to copy</p>
             </div>
             
             <div className="mb-8">
-              <h4 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Step 3: Install the agent</h4>
+              <h4 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Step 3: Create Configuration File</h4>
+              <p className="text-gray-600 dark:text-gray-400 mb-2">
+                Create a file named <code className="px-1 py-0.5 bg-gray-100 dark:bg-gray-700 rounded">agent-config.json</code> with the following content:
+              </p>
+              <div className="bg-gray-100 dark:bg-gray-900 p-4 rounded-md mb-2">
+                <pre className="text-sm text-gray-800 dark:text-gray-200 overflow-x-auto select-all">
+{`{
+  "serverUrl": "${serverUrl}",
+  "apiKey": "${apiKey}",
+  "agentName": "my-server-agent",
+  "scanInterval": 60,
+  "discoveryPaths": [
+    "localhost",
+    "example.com"
+  ],
+  "logLevel": "info",
+  "autoUpdate": true
+}`}
+                </pre>
+              </div>
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                Make sure to customize the <code className="px-1 py-0.5 bg-gray-100 dark:bg-gray-700 rounded">agentName</code> and <code className="px-1 py-0.5 bg-gray-100 dark:bg-gray-700 rounded">discoveryPaths</code> fields to match your environment.
+              </p>
+            </div>
+            
+            <div className="mb-8">
+              <h4 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Step 4: Run the Agent</h4>
               
               <div className="mb-6">
                 <h5 className="text-md font-medium text-gray-800 dark:text-gray-200 mb-2">Linux Installation</h5>
                 <div className="bg-gray-100 dark:bg-gray-900 p-4 rounded overflow-x-auto">
-                  <pre className="text-sm text-gray-800 dark:text-gray-300">
+                  <pre className="text-sm text-gray-800 dark:text-gray-300 select-all">
 {`# Make the agent executable
 chmod +x certcop-agent-linux-amd64
 
-# Configure the agent with your API key
-./certcop-agent-linux-amd64 --configure --api-key ${apiKey} --server-url ${serverUrl}
+# Run the agent with config file
+./certcop-agent-linux-amd64 -config agent-config.json
 
 # Install as a service (requires root privileges)
 sudo ./certcop-agent-linux-amd64 --install-service
@@ -117,11 +136,11 @@ sudo systemctl start certcop-agent`}
               <div>
                 <h5 className="text-md font-medium text-gray-800 dark:text-gray-200 mb-2">Windows Installation</h5>
                 <div className="bg-gray-100 dark:bg-gray-900 p-4 rounded overflow-x-auto">
-                  <pre className="text-sm text-gray-800 dark:text-gray-300">
+                  <pre className="text-sm text-gray-800 dark:text-gray-300 select-all">
 {`# Open Command Prompt as Administrator
 
-# Configure the agent with your API key
-certcop-agent-windows-amd64.exe --configure --api-key ${apiKey} --server-url ${serverUrl}
+# Run the agent with config file
+certcop-agent-windows-amd64.exe -config agent-config.json
 
 # Install as a service
 certcop-agent-windows-amd64.exe --install-service
@@ -134,9 +153,10 @@ sc start CertCopAgent`}
             </div>
             
             <div>
-              <h4 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Step 4: Verify installation</h4>
+              <h4 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Step 5: Verify installation</h4>
               <p className="text-gray-600 dark:text-gray-400 mb-4">
-                After installation, the agent will automatically report to your CertCop dashboard. To verify the installation:
+                After starting the agent, it will automatically register with the CertCop server and begin scanning for certificates.
+                You should see it appear in the <Link href="/agents" className="text-blue-600 dark:text-blue-400 hover:underline">Agents dashboard</Link> within 30 seconds.
               </p>
               <ol className="list-decimal list-inside space-y-2 text-gray-600 dark:text-gray-400">
                 <li>Check your <Link href="/agents" className="text-blue-600 dark:text-blue-400 hover:underline">Agents dashboard</Link> to see if the new agent appears (may take up to 60 seconds)</li>

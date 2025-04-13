@@ -67,10 +67,15 @@ type HeartbeatData struct {
 
 var (
 	configPath = flag.String("config", "agent-config.json", "Path to the agent configuration file")
-	apiKey     = flag.String("apikey", "", "API key for authentication with CertCop server")
-	serverURL  = flag.String("server", "", "CertCop server URL")
+	apiKey     = flag.String("api-key", "", "API key for authentication with CertCop server")
+	serverURL  = flag.String("server-url", "", "CertCop server URL")
 	agentName  = flag.String("name", "", "Name of this agent")
 	uninstall  = flag.Bool("uninstall", false, "Uninstall the agent including service and configuration")
+	
+	// Support legacy parameter names
+	legacyAPIKey = flag.String("apikey", "", "API key for authentication with CertCop server (legacy)")
+	legacyServerURL = flag.String("server", "", "CertCop server URL (legacy)")
+	
 	version    = "1.1.0" // Agent version
 )
 
@@ -125,12 +130,21 @@ func main() {
 	}
 
 	// Override config with command line args if provided
+	// Check new-style flags first
 	if *serverURL != "" {
 		config.ServerURL = *serverURL
+	} else if *legacyServerURL != "" {
+		// Fall back to legacy flags
+		config.ServerURL = *legacyServerURL
 	}
+	
 	if *apiKey != "" {
 		config.ApiKey = *apiKey
+	} else if *legacyAPIKey != "" {
+		// Fall back to legacy flags
+		config.ApiKey = *legacyAPIKey
 	}
+	
 	if *agentName != "" {
 		config.AgentName = *agentName
 	}
@@ -138,6 +152,12 @@ func main() {
 	// Validate required configuration
 	if config.ServerURL == "" || config.ApiKey == "" {
 		log.Fatal("Server URL and API Key are required. Provide them via config file or command line arguments.")
+	}
+	
+	// Ensure server URL has a valid protocol
+	if !strings.HasPrefix(config.ServerURL, "http://") && !strings.HasPrefix(config.ServerURL, "https://") {
+		log.Printf("Warning: Adding https:// prefix to server URL which was missing protocol: %s", config.ServerURL)
+		config.ServerURL = "https://" + config.ServerURL
 	}
 
 	// Register agent with server
